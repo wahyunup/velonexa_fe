@@ -6,41 +6,33 @@ import { AiOutlineMessage } from "react-icons/ai";
 import { IoCompassOutline } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import axios from "axios";
-import { useEffect, useState } from "react";
-import { jwtDecode } from "jwt-decode";
-import { getToken } from "../../services/userApi";
-import type { appLayoutProps } from "../../pages/layout/type";
+import { useState } from "react";
 import { MdVerified } from "react-icons/md";
 import ConfirmationModal from "../modal/Confirmation";
 import { FaPowerOff } from "react-icons/fa";
 import { CiSquarePlus } from "react-icons/ci";
 import UploadContent from "./UploadContent";
+import { SyncLoader } from "react-spinners";
+import { api } from "../../lib/api";
+import { useAuthStore } from "../../store/authStore";
 
 const Sidebar = () => {
-  const [data, setData] = useState({
-    displayname: "",
-    username: "",
-    image: "",
-  });
+  const { user, isLoading, clearAuth } = useAuthStore();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenPosting, setIsOpenPosting] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+
+  const data = {
+    displayname: user?.displayname ?? "",
+    username: user?.username ?? "",
+    image: user?.image ?? "",
+  };
 
   const logOut = async () => {
-    setIsLoading(false)
     try {
-      const res = await axios.patch(
-        "https://velonexa-be.vercel.app/users/logout",
-        null,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await api.patch("/users/logout");
+      clearAuth();
       setIsOpen(false);
-      setIsLoading(true)
-      console.log(res.data.msg);
       return toast.success(res.data?.msg, {
         onClose: () => navigate("/auth/login"),
       });
@@ -49,42 +41,17 @@ const Sidebar = () => {
     }
   };
 
-  const handleOpenModal = () => {
-    setIsOpen(true);
-  };
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      setIsLoading(false);
-      const token = await getToken();
-      if (!token) {
-        navigate("/auth/login");
-        setData({displayname:"",
-          image:"",
-          username:""
-        })
-      }
-      const decode = jwtDecode(token) as appLayoutProps;
-      setData({
-        displayname: decode.displayname,
-        username: decode.username,
-        image: decode.image,
-      });
-      setIsLoading(true);
-    };
-
-    fetchUser();
-  }, []);
+  const handleOpenModal = () => setIsOpen(true);
 
   return (
     <>
       {/* w-[372px] */}
 
       {/* sizebar large size */}
-      <div className=" p-[15px] 2xl:flex lg:hidden hidden flex-col h-screen justify-between bg-white border border-r-[#ECECEC] sticky top-0">
+      <div className=" p-[15px] 2xl:flex lg:hidden hidden flex-col h-screen justify-between bg-white border border-r-[#ECECEC] sticky top-0 z-10">
         <div>
           <div className="flex flex-col items-center border-b border-b-[#f1f1f1] py-10">
-            {!isLoading ? (
+            {isLoading ? (
               <>
                 <div className="2xl:w-[143px] 2xl:h-[143px] lg:w-[110px] lg:h-[110px] bg-gray-100 rounded-full animate-pulse"></div>
                 <div className="bg-gray-100 mt-[13px] 2xl:h-3 2xl:w-25 lg:h-2 lg:w-20  animate-pulse"></div>
@@ -147,10 +114,10 @@ const Sidebar = () => {
       </div>
 
       {/*sidebar medium size */}
-      <div className="2xl:hidden p-[15px] lg:flex hidden flex-col h-screen justify-between bg-white border border-r-[#ECECEC] sticky top-0">
+      <div className="2xl:hidden p-[15px] lg:flex hidden flex-col h-screen justify-between bg-white border border-r-[#ECECEC] sticky top-0 z-50">
         <div>
           <div className="flex flex-col items-center border-b border-b-[#f1f1f1] py-10">
-            {!isLoading ? (
+            {isLoading ? (
               <>
                 <div className="2xl:w-[143px] 2xl:h-[143px] lg:w-[40px] lg:h-[40px] bg-gray-100 rounded-full animate-pulse"></div>
                 {/* <div className="bg-gray-100 mt-[13px] 2xl:h-3 2xl:w-25 lg:h-2 lg:w-20  animate-pulse"></div>
@@ -181,18 +148,24 @@ const Sidebar = () => {
           </div>
 
           <div className="flex flex-col gap-2 pt-10 2xl:w-full g:w-full">
-            <SidebarNav icon={<GoHome size={32} />} href="/">
-            </SidebarNav>
-            <SidebarNav icon={<IoSearchOutline size={32} />} href="/search">
-            </SidebarNav>
-            <SidebarNav icon={<IoChatbubbleEllipsesOutline size={32} />} href="/message">
-            </SidebarNav>
-            <SidebarNav icon={<IoCompassOutline size={32} />} href="/explore">
-            </SidebarNav>
-            <SidebarNav icon={               
-              <CiSquarePlus onClick={() => setIsOpenPosting(true)} size={32} />}>
-            </SidebarNav>
-       
+            <SidebarNav icon={<GoHome size={32} />} href="/"></SidebarNav>
+            <SidebarNav
+              icon={<IoSearchOutline size={32} />}
+              href="/search"></SidebarNav>
+            <SidebarNav
+              icon={<IoChatbubbleEllipsesOutline size={32} />}
+              href="/message"></SidebarNav>
+            <SidebarNav
+              icon={<IoCompassOutline size={32} />}
+              href="/explore"></SidebarNav>
+            <SidebarNav
+              icon={
+                <CiSquarePlus
+                  onClick={() => setIsOpenPosting(true)}
+                  size={32}
+                />
+              }></SidebarNav>
+
             {/* <SidebarNav
               isRead={isRead}
               icon={<IoNotificationsOutline size={32} />}
@@ -207,23 +180,63 @@ const Sidebar = () => {
           onClick={handleOpenModal}>
           <div className="flex items-center text-center justify-center">
             {/* <span>Logout</span> */}
-            <FaPowerOff size={17}/>
-
+            <FaPowerOff size={17} />
           </div>
         </Button>
+      </div>
+
+      {/* sidebar mobile */}
+      <div className="md:hidden sticky bottom-0 bg-white w-full h-20 flex items-center justify-evenly z-50 border-gray-200 border-t-1 ">
+        <SidebarNav icon={<GoHome size={32} />} href="/"></SidebarNav>
+        <SidebarNav
+        classname="mr-10"
+          icon={<IoSearchOutline size={32} />}
+          href="/search"></SidebarNav>
+        <div className="absolute left-1/2 -translate-x-1/2 -top-8 px-10">
+          <SidebarNav
+            classname="flex from-[#3971FF] to-[#0048ff] bg-gradient-to-b text-white rounded-full wave-bg  shadow-lg"
+            icon={
+              <CiSquarePlus onClick={() => setIsOpenPosting(true)} size={48} />
+            }></SidebarNav>
+        </div>
+        <SidebarNav
+         classname="ml-10"
+          icon={<IoChatbubbleEllipsesOutline size={32} />}
+          href="/message"></SidebarNav>
+        <SidebarNav
+          icon={<IoCompassOutline size={32} />}
+          href="/explore"></SidebarNav>
       </div>
 
       {isOpen && (
         <ConfirmationModal
           heading="Leaving So Soon?"
           subheading="You’ll be signed out of your account. Don’t worry, you can log back in anytime."
-          lableTrue={isLoading ? "Logout" : "loading..."}
+          lableTrue={
+            isLoading ? (
+              <SyncLoader
+                size={8}
+                margin={1}
+                color="#fff"
+                speedMultiplier={0.5}
+              />
+            ) : (
+              "Logout"
+            )
+          }
           handleFalse={() => setIsOpen(false)}
           handleTrue={logOut}
         />
       )}
 
-      {isOpenPosting ? <UploadContent profileImage={data.image} onclick={() => setIsOpenPosting(false)} username={data.username}/> : null}
+      {isOpenPosting ? (
+        <UploadContent
+          profileImage={data.image}
+          onclick={() => setIsOpenPosting(false)}
+          username={data.username}
+          isLoadingProfile={isLoading}
+        />
+      ) : null}
     </>
   );
 };

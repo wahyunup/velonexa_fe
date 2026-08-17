@@ -3,9 +3,10 @@ import { IoKeyOutline } from "react-icons/io5";
 import { PiUser } from "react-icons/pi";
 import Input from "../ui/Input";
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { api } from '../../lib/api';
+import { useAuthStore } from '../../store/authStore';
 
 const PartialLogin = ({ classname }: { classname: string }) => {
   const [useForm, setUseForm] = useState({
@@ -14,6 +15,7 @@ const PartialLogin = ({ classname }: { classname: string }) => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { isAuthenticated, initAuth } = useAuthStore();
 
   const handleChange = (e: any) => {
     setUseForm({ ...useForm, [e.target.name]: e.target.value });
@@ -23,44 +25,23 @@ const PartialLogin = ({ classname }: { classname: string }) => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const res = await axios.post(
-        "https://velonexa-be.vercel.app/users/login",
-        useForm,
-        {
-          withCredentials: true,
-        }
-      );
-      toast.success(res.data.msg, {
-        onClose: () => navigate("/"),
-      });
-      setIsLoading(false);
+      const res = await api.post("/users/login", useForm);
+      toast.success(res.data.msg);
+      await initAuth();
+      navigate("/");
     } catch (error: any) {
-      toast.warning(error.response?.data?.msg || "Internal server error");
+      console.log(error, "adsadas");
+      toast.warning(error.response?.data?.msg || "Too Many Requests, Please wait 5 minutes before trying again.");
+    } finally {
       setIsLoading(false);
-    }
-  };
-
-  const getToken = async () => {
-    try {
-      const res = await axios.get("https://velonexa-be.vercel.app/token", {
-        withCredentials: true,
-      });
-      console.log("dari token", res.data);
-      return res.data;
-    } catch (error: any) {
-      console.log(error.response.data);
     }
   };
 
   useEffect(() => {
-    const cekToken = async () => {
-      const token = await getToken();
-      if (token) {
-        navigate("/");
-      }
-    };
-    cekToken();
-  }, [navigate]);
+    if (isAuthenticated) {
+      navigate("/");
+    }
+  }, [isAuthenticated]);
 
   return (
     <>

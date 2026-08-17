@@ -5,7 +5,7 @@ import { BsShare } from "react-icons/bs";
 import { IoBookmarkOutline } from "react-icons/io5";
 import { IoBookmark } from "react-icons/io5";
 import type { InteracFeedCurentProps} from "../ui";
-import axios from "axios";
+import { api } from "../../lib/api";
 
 const InteracFeedCurrent = ({likeCount, feedId, isOpen}:InteracFeedCurentProps) => {
   const [likeStatus, setLikeStatus] = useState(false);
@@ -14,9 +14,7 @@ const InteracFeedCurrent = ({likeCount, feedId, isOpen}:InteracFeedCurentProps) 
 
 const getLikeStatus = async () => {
   try {
-    const res = await axios.get(`https://velonexa-be.vercel.app/feed/likes/${feedId}`, {
-      withCredentials : true
-    }) 
+    const res = await api.get(`/feed/likes/${feedId}`)
     console.log("dapet dari status like ===>",res.data.data.isLike);
     setLikeStatus(res.data.data.isLike)
     setIsLike(res.data.data.isLike);
@@ -26,10 +24,7 @@ const getLikeStatus = async () => {
 
   const fetchLike = async () => {
     try {
-      const res = await axios.post(`https://velonexa-be.vercel.app/feed/like/${feedId}`,
-      {like : !isLike},
-      {withCredentials: true}
-    )
+      const res = await api.post(`/feed/like/${feedId}`, { like: !isLike })
       console.log("data dari backend ===>",res.data.msg);
       setIsLike(res.data.isLike); 
       setLikeStatus(res.data.isLike);

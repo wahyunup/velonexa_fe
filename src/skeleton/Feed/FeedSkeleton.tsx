@@ -1,7 +1,7 @@
 const FeedSkeleton = () => {
   return (
     <>
-      <div className="flex flex-col gap-20 mt-24 w-[500px]">
+      <div className="flex flex-col gap-20 mt-5 md:mt-24 mb-10 w-[375px] overflow-hidden 2xl:w-[500px] lg:w-[450px]">
         <div className="flex flex-col gap-[15px]">
           <div className="flex gap-[15px]">
             <a>

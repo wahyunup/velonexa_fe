@@ -1,9 +1,9 @@
 const CommentListSkeleton = () => {
   return (
     <>
-      <div className="py-[12px] even:bg-gray-50 rounded-2xl p-5">
+      <div className="md:py-[12px] even:bg-gray-50 rounded-2xl p-5">
         <div className="py-[10px] flex gap-[13px] items-center">
-          <div className="2xl:w-[37px] 2xl:h-[37px] lg:w-[32px] lg:h-[32px] overflow-hidden rounded-full bg-gray-200 animate-pulse">
+          <div className="2xl:w-[37px] 2xl:h-[37px] lg:w-[32px] lg:h-[32px]  w-8 h-8 overflow-hidden rounded-full bg-gray-200 animate-pulse">
             <div className="object-cover h-full w-full "></div>
           </div>
           <span className="2xl:text-sm lg:text-sm font-medium animate-pulse h-3 w-20 bg-gray-200"></span>

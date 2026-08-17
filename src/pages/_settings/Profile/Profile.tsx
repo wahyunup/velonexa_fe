@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import SettingsLayout from "../../layout/SettingsLayout";
 import {
   editUser,
@@ -7,9 +8,17 @@ import {
 } from "../../../services/userApi";
 import { toast, ToastContainer } from "react-toastify";
 import { AnimatePresence, motion } from "framer-motion";
+import { SyncLoader } from "react-spinners";
+
+interface ProfileFormState {
+  username: string;
+  display_name: string;
+  bio: string;
+  image: string;
+}
 
 const Profile = () => {
-  const [dataUser, setDataUser] = useState({
+  const [dataUser, setDataUser] = useState<ProfileFormState>({
     username: "",
     display_name: "",
     bio: "",
@@ -19,26 +28,35 @@ const Profile = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const handleIsOpen = () => {
-    setIsOpen(!isOpen);
+    setIsOpen((prev) => !prev);
+    if (isOpen) {
+      setFile(null);
+    }
   };
 
   const handleUploadPhoto = async () => {
-    const formData = new FormData();
-
-    if (file) {
-      formData.append("file", file);
+    if (!file) {
+      toast.warning("Please select a photo first");
+      return;
     }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
     try {
       setIsLoading(true);
       const res = await uploadPhotoUser(formData);
-      toast.success("Upload success", {
-        onClose: () => location.reload(),
-      });
       setDataUser((prev) => ({ ...prev, image: res.image }));
+      setIsOpen(false);
+      setFile(null);
+      toast.success("Upload success");
     } catch (error: any) {
       toast.error(error?.response?.data?.msg || "Upload failed");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -46,37 +64,45 @@ const Profile = () => {
     const fetchUser = async () => {
       try {
         const res = await getUserDetail();
-        console.log("dapet dari setting =====>", res);
 
         setDataUser({
-          bio: res.user.bio?.bio,
-          display_name: res.user.display_name,
-          username: res.user.username,
-          image: res.user.image,
+          bio: res.user.bio?.bio ?? "",
+          display_name: res.user.display_name ?? "",
+          username: res.user.username ?? "",
+          image: res.user.image ?? "",
         });
       } catch (error: any) {
-        console.log(error.response.data.msg);
+        console.log(error.response?.data?.msg ?? "Failed to load profile");
       }
     };
     fetchUser();
   }, []);
 
-  const handleChange = (e: any) => {
-    setDataUser({ ...dataUser, [e.target.name]: e.target.value });
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const { name, value } = e.target;
+    setDataUser((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleEdit = async () => {
+  const handleEdit = async (e?: FormEvent<HTMLFormElement>) => {
+    e?.preventDefault();
+
+    if (!dataUser.username.trim() || !dataUser.display_name.trim()) {
+      toast.warning("Username and name are required");
+      return;
+    }
+
     try {
+      setIsUpdating(true);
       const res = await editUser(dataUser);
-      toast.success(res.msg, {
-        onClose: () => {
-          location.reload();
-        },
-      });
+      toast.success(res.msg || "Profile updated successfully");
     } catch (error: any) {
-      const err = error.response?.data.msg || "internal server error";
+      const err = error.response?.data?.msg || "internal server error";
       console.log("dapet dari error", err);
       toast.warning(err);
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -89,13 +115,15 @@ const Profile = () => {
             <div className="w-[111px] h-[111px] overflow-hidden rounded-full outline-3 outline-[#5484FF]">
               <img
                 className="object-cover w-full h-full"
-                src={dataUser.image}
-                alt=""
+                src={dataUser.image || "/logo/logo-velonexa.png"}
+                alt="profile preview"
               />
             </div>
+
             <button
               onClick={handleIsOpen}
-              className="px-[16px] py-[11px] text-[#5484FF] outline-1 outline-[#A7C0FF] bg-[#EFF4FF] rounded-xl">
+              disabled={isUpdating}
+              className="px-[16px] py-[11px] text-[#5484FF] outline-1 outline-[#A7C0FF] bg-[#EFF4FF] rounded-xl cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
               Change Image
             </button>
           </div>
@@ -118,7 +146,8 @@ const Profile = () => {
                   value={dataUser.bio}
                   type="text"
                   placeholder="Bio"
-                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl"
+                  disabled={isUpdating}
+                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl disabled:opacity-60"
                 />
                 <input
                   onChange={handleChange}
@@ -126,7 +155,8 @@ const Profile = () => {
                   value={dataUser.display_name}
                   type="text"
                   placeholder="Name"
-                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl"
+                  disabled={isUpdating}
+                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl disabled:opacity-60"
                 />
                 <input
                   onChange={handleChange}
@@ -134,18 +164,21 @@ const Profile = () => {
                   value={dataUser.username}
                   type="text"
                   placeholder="Username"
-                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl"
+                  disabled={isUpdating}
+                  className="placeholder:text-[#BDBDBD] bg-[#F5F5F5] outline outline-[#F0F0F0] h-[52px] px-[20px] rounded-xl disabled:opacity-60"
                 />
               </div>
             </div>
+
+            <div className="flex justify-end mt-6">
+              <button
+                type="submit"
+                disabled={isUpdating}
+                className="bg-[#EFF4FF] outline outline-[#3971FF] text-[#3971FF] w-[156px] h-[43px] rounded-xl cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center">
+                {isUpdating ? <SyncLoader size={8} margin={1} color="#3971FF" speedMultiplier={0.6} /> : "Update"}
+              </button>
+            </div>
           </form>
-          <div className="flex justify-end">
-            <button
-              onClick={handleEdit}
-              className="bg-[#EFF4FF] outline outline-[#3971FF] text-[#3971FF] w-[156px] h-[43px] rounded-xl">
-              Update
-            </button>
-          </div>
         </div>
 
         {isOpen && (
@@ -166,13 +199,13 @@ const Profile = () => {
                       id="file-upload"
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         if (e.target.files && e.target.files[0]) {
-                          setFile(e.target.files?.[0]) }
+                          setFile(e.target.files?.[0]);
                         }
-                      } 
+                      }}
                     />
                     <label
                       htmlFor="file-upload"
-                      className="outline-2 w-[400px] h-[350px] outline-[#3971FF] flex justify-center items-center rounded-3xl outline-dashed">
+                      className="outline-2 w-[400px] h-[350px] outline-[#3971FF] flex justify-center items-center rounded-3xl outline-dashed cursor-pointer">
                       upload file here
                     </label>
                   </>
@@ -186,11 +219,22 @@ const Profile = () => {
                   </div>
                 )}
                 <div className="flex flex-row-reverse gap-2 justify-between">
-                  <button
-                    onClick={handleUploadPhoto}
-                    className="cursor-pointer bg-[#3971FF] text-white outline-1 p-2 w-[85%] rounded-2xl">
-                    {!isLoading ? "upload image" : "loading..."}
-                  </button>
+                  {isLoading ? (
+                    <button className=" bg-[#3971FF] text-white outline-1 py-3 w-[85%] rounded-2xl">
+                      <SyncLoader
+                        size={8}
+                        margin={1}
+                        color="#fff"
+                        speedMultiplier={0.5}
+                      />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleUploadPhoto}
+                      className="cursor-pointer bg-[#3971FF] text-white outline-1 py-3 w-[85%] rounded-2xl">
+                      upload image
+                    </button>
+                  )}
 
                   <button
                     onClick={handleIsOpen}

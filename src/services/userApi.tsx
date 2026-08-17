@@ -1,73 +1,70 @@
-import axios from "axios";
+import { api } from "../lib/api";
 
 export const getToken = async () => {
- try {
-      const res = await axios.get("https://velonexa-be.vercel.app/token", {
-        withCredentials: true,
-      });
-        return res.data.accessToken;
-    } catch (error: any) {
-
-      if (error.response.data && error.response.data === 401) {
-        const retry = await axios.get("https://velonexa-be.vercel.app/token", {
-        withCredentials: true,
-      });
-      return retry.data.accessToken
-      }
-      console.log(error.response.data);
-    }
-}
+  try {
+    const res = await api.get("/token");
+    return res.data?.accessToken ?? null;
+  } catch (error: any) {
+    // 401 means no valid refresh token — user is not authenticated
+    // 403 means refresh token is invalid/expired
+    // Either way, return null so the caller can redirect to login
+    return null;
+  }
+};
 
 export const getAllUser = async () => {
   try {
-    const res = await axios.get("https://velonexa-be.vercel.app/users", {
-      withCredentials : true
-    })
-    return res.data.data
-  } catch (error:any) {
-    console.log(error.response.data);
+    const res = await api.get("/users");
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch (error: any) {
+    console.log(error.response?.data ?? error.message);
+    return [];
   }
-}
+};
+
+export const searchUsers = async (query: string) => {
+  try {
+    const res = await api.get(`/users/search?q=${encodeURIComponent(query)}`);
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch (error: any) {
+    console.log(error.response?.data ?? error.message);
+    return [];
+  }
+};
 
 export const getUserDetail = async () => {
   try {
-    const res = await axios.get("https://velonexa-be.vercel.app/user", {
-      withCredentials : true
-    })
-    return res.data
-  } catch (error:any) {
-    console.log(error.response.data);
+    const res = await api.get("/user");
+    return res.data;
+  } catch (error: any) {
+    console.log(error.response?.data ?? error.message);
   }
-}
+};
 
-export const editUser = async (data:any) => {
+export const editUser = async (data: any) => {
   try {
-    const res = await axios.patch("https://velonexa-be.vercel.app/user/edit", data, {
-      withCredentials : true,
-    })
+    const res = await api.patch("/user/edit", data);
     console.log("edit user", res.data);
-    return res.data
-  } catch (error:any) {
-    throw error
+    return res.data;
+  } catch (error: any) {
+    throw error;
   }
-}
+};
 
-export const detailUser = async (id:Number) => {
+export const detailUser = async (id: number) => {
   try {
-    const res = await axios.get(`https://velonexa-be.vercel.app/user-detail/${id}`)
-    return res.data
+    const res = await api.get(`/user-detail/${id}`);
+    return res.data;
   } catch (error) {
-  throw error    
+    throw error;
   }
-}
+};
 
-export const uploadPhotoUser = async (file:any) => {
+export const uploadPhotoUser = async (file: any) => {
   try {
-    const res = await axios.patch(`https://velonexa-be.vercel.app/user/upload-image`, file , {
-      withCredentials : true
-    })
-    return res.data
+    const res = await api.patch("/user/upload-image", file);
+    return res.data;
   } catch (error) {
-  throw error    
+    throw error;
   }
-}
+};

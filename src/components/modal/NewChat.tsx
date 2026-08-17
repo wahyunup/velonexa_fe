@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RxCross2 } from "react-icons/rx";
+import { SyncLoader } from "react-spinners";
 
 const NewChatModal = ({
   username,
@@ -7,7 +8,8 @@ const NewChatModal = ({
   handleFalse,
   image,
   value,
-  setChatValue
+  setChatValue,
+  isLoading
 }: {
   username: string;
   handleTrue: (e: React.FormEvent) => void;
@@ -15,6 +17,7 @@ const NewChatModal = ({
   setChatValue: (value:string) => void
   image: string
   value: string
+  isLoading:boolean
 }) => {
   return (
     <>
@@ -51,12 +54,20 @@ const NewChatModal = ({
                   className="outline outline-gray-200 w-full duration-200 transition-all  h-40 rounded-2xl text-center focus:ring-2 focus:ring-[#3971FF]/50 focus:shadow-[0_0_5px_rgba(57,113,255,0.6),inset_0_0_5px_rgba(57,113,255,0.6)]"
                 />
               </form>
+
+              {isLoading ? 
               <button
-                type="submit"
-                onClick={handleTrue}
-                className="cursor-pointer hover:bg-[#3365e2] bg-[#3971FF] text-white font-medium w-full h-12 rounded-2xl text-sm">
+              className=" bg-[#3971FF] text-white font-medium w-full h-12 rounded-2xl text-sm">
+                <SyncLoader size={8} margin={1} color="#fff" speedMultiplier={0.5}/>
+              </button>
+                : 
+              <button
+              type="submit"
+              onClick={handleTrue}
+              className="cursor-pointer hover:bg-[#3365e2] bg-[#3971FF] text-white font-medium w-full h-12 rounded-2xl text-sm">
                 Send Message
               </button>
+                }
             </div>
           </motion.div>
         </AnimatePresence>

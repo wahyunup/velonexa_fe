@@ -1,59 +1,48 @@
 import { ToastContainer } from "react-toastify";
-
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import AppLayout from "../layout/AppLayout";
 import Feed from "../../components/partials/Feed";
 import Interaction from "../../components/partials/Interaction";
-import { jwtDecode } from "jwt-decode";
-import type { appLayoutProps } from "../layout/type";
-import { getToken } from "../../services/userApi";
-import Saweria from "../../components/ui/Saweria";
 import { useNavigate } from "react-router-dom";
+import Saweria from "../../components/ui/Saweria";
+import { useAuthStore } from "../../store/authStore";
 
 const Home = () => {
-
-
-  const [data, setData] = useState({
-    username: "",
-    profileImage: "",
-  });
+  const { user, isLoading, isAuthenticated, initAuth } = useAuthStore();
   const navigate = useNavigate();
- 
 
   useEffect(() => {
-    const fetchUser = async () => {
-      const token = await getToken();
-      if(!token) {
-        navigate("auth/login")
-        setData({profileImage:"",
-          username:""
-        })
-      }
-      const decode = jwtDecode(token) as appLayoutProps;
-      setData({ username: decode.username, profileImage: decode.image });
-    };
-
-    fetchUser();
+    initAuth();
   }, []);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      navigate("/auth/login");
+    }
+  }, [isLoading, isAuthenticated]);
+
+  const userData = {
+    id: user?.id ?? 0,
+    username: user?.username ?? "",
+    profileImage: user?.image ?? "",
+  };
+
   return (
     <div>
       <ToastContainer />
-
-      <AppLayout classname="flex ">
+      <AppLayout classname="">
         <div className="flex justify-around w-full">
           <div></div>
-          {/* postingan */}
           <div>
-            <Feed />
+            <Feed isLoadingUser={isLoading} user={userData} />
           </div>
-
-          {/* interaction */}
           <div>
             <Interaction
-              profileImage={data.profileImage}
-              username={data.username}
-              />
-              <Saweria/>
+              isLoading={isLoading}
+              profileImage={userData.profileImage}
+              username={userData.username}
+            />
+            <Saweria />
           </div>
         </div>
       </AppLayout>

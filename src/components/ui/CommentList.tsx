@@ -50,20 +50,20 @@ const CommentList = ({
     <>
       <div className="py-[12px] even:bg-gray-50 rounded-2xl p-5">
         <div className="py-[10px] flex gap-[13px] items-center">
-          <div className="2xl:w-[37px] 2xl:h-[37px] lg:w-[32px] lg:h-[32px] overflow-hidden rounded-full">
+          <div className="2xl:w-[37px] 2xl:h-[37px] lg:w-[32px] lg:h-[32px] w-9 h-9 overflow-hidden rounded-full">
             <img
               className="object-cover h-full w-full "
               src={image}
               alt=""
             />
           </div>
-          <span className="2xl:text-sm lg:text-sm font-medium">{username}</span>
+          <span className="2xl:text-sm lg:text-sm text-sm font-medium">{username}</span>
         </div>
 
         <div className="flex flex-col gap-[9px]">
           <div className="flex justify-between">
             <p
-              className="2xl:text-[14px] lg:text-[13px] text-[#535353] cursor-pointer"
+              className="2xl:text-[14px] lg:text-[13px] text-[#535353] cursor-pointer text-sm"
               onDoubleClick={handleLikeComment}>
               {field_comment}
             </p>
@@ -84,7 +84,7 @@ const CommentList = ({
               {createdAt}
             </span>
 
-            <button className="text-[#535353] 2xl:text-[14px] lg:text-[12px] font-medium cursor-pointer">
+            <button className="text-[#535353] text-sm 2xl:text-[14px] lg:text-[12px] font-medium cursor-pointer">
               reply
             </button>
           </div>

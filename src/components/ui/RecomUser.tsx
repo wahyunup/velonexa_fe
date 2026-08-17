@@ -23,7 +23,7 @@ const RecomUser = ({
   useEffect(() => {
     const fetchCurrentUser = async () => {
       const res = await getUserDetail();
-      setCurrentUser_id(res.user.id);
+      setCurrentUser_id(res?.user?.id ?? 0);
     };
     fetchCurrentUser();
   }, []);
@@ -57,23 +57,23 @@ const RecomUser = ({
     <>
       <div className="flex justify-between gap-3">
         <div className="flex gap-[13px] items-center">
-          <a
-            href={`/userdetail/${id}`}
-            className="h-[37px] w-[37px] rounded-full overflow-hidden">
+          <div
+             onClick={() => navigate(`/userdetail/${id}`)}
+            className="h-[37px] w-[37px] rounded-full overflow-hidden cursor-pointer">
             <img className="object-cover w-full h-full" src={image} alt="" />
-          </a>
+          </div>
           <div className="flex flex-col ">
             <div className="flex items-center gap-1">
-              <a
-                href={`/userdetail/${id}`}
-                className="text-[13px] font-medium">
+              <div
+                onClick={() => navigate(`/userdetail/${id}`)}
+                className="text-[13px] font-medium cursor-pointer">
                 {displayname}
-              </a>
+              </div>
               <MdVerified className=" right-0 bottom-10" color="#3971FF" />
             </div>
-            <a href={`/userdetail/${id}`} className="text-[11px] font-normal">
+            <div onClick={() => navigate(`/userdetail/${id}`)} className="text-[11px] font-normal cursor-pointer">
               @{username}
-            </a>
+            </div>
           </div>
         </div>
         {currentUser_id !== id ? (

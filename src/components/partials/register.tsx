@@ -3,11 +3,10 @@ import { PiUser } from "react-icons/pi";
 import { TfiEmail } from "react-icons/tfi";
 import Input from "../ui/Input";
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
-
 import { ToastContainer, toast } from "react-toastify";
-
+import { api } from "../../lib/api";
+import { useAuthStore } from "../../store/authStore";
 const RegisterPartial = ({
   classname,
 }: {
@@ -21,7 +20,14 @@ const RegisterPartial = ({
   });
 
   const navigate = useNavigate();
-  const [isLoading, setIsloading] = useState(false)
+  const [isLoading, setIsloading] = useState(false);
+  const { isAuthenticated } = useAuthStore();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/");
+    }
+  }, [isAuthenticated]);
 
   const handleChange = (e: any) => {
     setUseForm({ ...useForm, [e.target.name]: e.target.value });
@@ -31,37 +37,16 @@ const RegisterPartial = ({
     e.preventDefault();
     try {
       setIsloading(true)
-      const res = await axios.post("https://velonexa-be.vercel.app/users", useForm);
+      const res = await api.post("/users", useForm);
       toast.success(res.data.msg, {
         onClose : () => navigate("/auth/login")
       });
       setIsloading(false)
     } catch (error: any) {
       toast.warning(error.response?.data?.msg || "Internal Server Error");
+      setIsloading(false)
     }
   };
-
-   const getToken = async () => {
-    try {
-      const res = await axios.get("https://velonexa-be.vercel.app/token", {
-        withCredentials: true,
-      });
-      console.log("dari token", res.data);
-      return res.data;
-    } catch (error: any) {
-      console.log(error.response.data);
-    }
-  };
-
-  useEffect(() => {
-    const cekToken = async () => {
-      const token = await getToken();
-      if (token) {
-        navigate("/");
-      }
-    };
-    cekToken();
-  }, [navigate]);
 
   return (
     <>
@@ -75,18 +60,18 @@ const RegisterPartial = ({
         </div>
 
         <div className="flex justify-center md:w-[50%] bg-white px-5 h-screen w-full items-center">
-          <form onSubmit={handleRegister} className=" w-[591px] flex flex-col md:gap-[41px] gap-5">
-            <div className="flex flex-col md:gap-[68px] gap-[40px]">
+          <form onSubmit={handleRegister} className=" w-[591px] mt-9 flex flex-col md:gap-[41px] gap-5">
+            <div className="flex flex-col 2xl:gap-[40px] gap-[40px]">
               <div className="flex flex-col gap-[11px]">
-                <h1 className="md:text-[37px] text-2xl font-semibold">
+                <h1 className="2xl:text-[37px] text-2xl md:text-[24px] font-semibold">
                   Register to your Account
                 </h1>
-                <p className="md:text-[18px] text-[15px] font-medium">
+                <p className="2xl:text-[18px] text-[15px] font-medium">
                   Welcome!, Select method to register
                 </p>
               </div>
 
-              <div className="flex flex-col md:gap-[23px] gap-4">
+              <div className="flex flex-col 2xl:gap-[23px] gap-4">
                 <Input
                   placeholder="Username"
                   type="text"
@@ -135,7 +120,7 @@ const RegisterPartial = ({
                 "Register"
               )}
             </button>
-            <p className="text-center md:text-lg text-sm">
+            <p className="text-center md:text-[15px] text-sm 2xl:text-lg">
               have account?{" "}
               <span
                 onClick={()=>navigate("/auth/login")}

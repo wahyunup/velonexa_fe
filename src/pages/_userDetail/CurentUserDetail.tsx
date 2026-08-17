@@ -46,56 +46,49 @@ const CurentUserDetail = () => {
   };
 
   useEffect(() => {
-    try {
-      const fetchFollow = async () => {
-        const res = await getFollows();
-        setFollowing(res.followingMaping);
-      };
-      fetchFollow();
-    } catch (error: any) {
-      console.log(error.msg);
-    }
-  }, [user.id]);
+    // Fetch semua data sekaligus — tidak perlu tunggu user.id dulu
+    // karena getUserDetail sudah return id, lalu dipakai untuk getFollowers & getBookmark
+    const fetchAllData = async () => {
+      try {
+        // Step 1: fetch user detail dulu untuk dapat id
+        const userCurrent = await getUserDetail();
+        const userId = userCurrent.user.id;
 
-  useEffect(() => {
-    const fetchFollowers = async () => {
-      const res = await getFollowers(user.id);
-      setFollowers(res.followingMaping);
-    };
-    fetchFollowers();
-  }, [user.id]);
+        setFeed(userCurrent.user.feed);
+        setUser({
+          id: userId,
+          username: userCurrent.user.username,
+          displayname: userCurrent.user.display_name,
+          bio: userCurrent.user.bio?.bio,
+          email: userCurrent.user.email,
+          image: userCurrent.user.image,
+        });
 
-  useEffect(() => {
-    const fetchCurentUser = async () => {
-      const userCurrent = await getUserDetail();
-      setFeed(userCurrent.user.feed);
-      setUser({
-        id: userCurrent.user.id,
-        username: userCurrent.user.username,
-        displayname: userCurrent.user.display_name,
-        bio: userCurrent.user.bio?.bio,
-        email: userCurrent.user.email,
-        image: userCurrent.user.image,
-      });
-      setLoading(true);
+        // Step 2: fetch follows, followers, bookmark paralel setelah dapat userId
+        const [followRes, followersRes, bookmarkRes] = await Promise.all([
+          getFollows(),
+          getFollowers(userId),
+          getBookmark(userId),
+        ]);
+
+        setFollowing(followRes.followingMaping);
+        setFollowers(followersRes.followingMaping);
+        setBookmark(bookmarkRes.bookmark);
+      } catch (error: any) {
+        console.log(error?.msg ?? error?.message ?? "fetch error");
+      } finally {
+        setLoading(true);
+      }
     };
-    fetchCurentUser();
-  }, [user.id]);
+
+    fetchAllData();
+  }, []);
 
   const handlingReport = (feed_id: number) => {
     setFeed((prev) =>
       prev.filter((feed: { id: number }) => feed.id !== feed_id)
     );
   };
-
-  useEffect(() => {
-    const fetchBookmark = async () => {
-      const res = await getBookmark(user.id);
-      console.log("bookmark", res.bookmark);
-      setBookmark(res.bookmark);
-    };
-    fetchBookmark();
-  }, [user.id]);
 
   return (
     <>
@@ -106,8 +99,8 @@ const CurentUserDetail = () => {
           </>
         ) : (
           <>
-            <div className=" w-full flex justify-center">
-              <div className="2xl:w-[1000px] px-10">
+            <div className=" w-full flex justify-center overflow-x-hidden">
+              <div className="md:w-[900px] w-[460px] px-10">
                 <UserDetailHeader
                   userId={user.id}
                   image={user.image}
@@ -127,11 +120,11 @@ const CurentUserDetail = () => {
                       isActive === "post" ? "text-[#3971FF]" : "text-gray-400"
                     } `}>
                     {isActive === "post" ? (
-                      <IoImage size={25} />
+                      <IoImage size={window.screen.width <= 390  ? 23 : 25} />
                     ) : (
-                      <IoImageOutline size={25} />
+                      <IoImageOutline size={window.screen.width <= 390  ? 23 : 25} />
                     )}
-                    <span className="text-lg font-medium">Post</span>
+                    <span className="md:text-lg ">Post</span>
                   </button>
                   <button
                     onClick={() => setIsActive("saved")}
@@ -139,15 +132,15 @@ const CurentUserDetail = () => {
                       isActive === "saved" ? "text-[#3971FF]" : "text-gray-400"
                     } `}>
                     {isActive === "saved" ? (
-                      <BsBookmarkCheckFill size={25} />
+                      <BsBookmarkCheckFill size={window.screen.width <= 390  ? 20 : 25} />
                     ) : (
-                      <BsBookmarkCheck size={25} />
+                      <BsBookmarkCheck size={window.screen.width <= 390  ? 20 : 25} />
                     )}
-                    <span className="text-lg">Saved</span>
+                    <span className="md:text-lg">Saved</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
+                <div className="grid grid-cols-3 h-svh md:h-fit gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
                   {isActive === "post" ? (
                     feed.length > 0 ? (
                       <>
@@ -163,12 +156,12 @@ const CurentUserDetail = () => {
                     ) : (
                       <>
                         <div></div>
-                        <div className="flex flex-col items-center gap-5">
-                          <CiImageOff size={40} />
-                          <h1 className="text-[21px] font-medium text-center ">
+                        <div className="flex flex-col items-center md:gap-5 gap-3">
+                          <CiImageOff size={window.screen.width <= 390  ? 35 : 40} />
+                          <h1 className="md:text-[21px] text-sm font-medium text-center ">
                             No Feed Posts Yet
                           </h1>
-                          <p className="text-center text-[16px]">
+                          <p className="text-center md:text-[16px] text-sm">
                             Create posts to easily find them again later.
                           </p>
                         </div>

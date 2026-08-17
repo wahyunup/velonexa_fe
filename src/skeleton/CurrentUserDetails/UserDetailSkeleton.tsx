@@ -37,8 +37,8 @@ const UserDetailSkeleton = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
-            {Array.from({length:6}).map(() => ( 
-            <div className=" aspect-square overflow-hidden cursor-pointer bg-gray-200 animate-pulse">
+            {Array.from({length:6}).map((_, i) => ( 
+            <div key={i} className=" aspect-square overflow-hidden cursor-pointer bg-gray-200 animate-pulse">
               <div className="object-cover h-full w-full" />
             </div>
             ))}

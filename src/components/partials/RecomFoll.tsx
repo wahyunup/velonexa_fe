@@ -1,46 +1,29 @@
 import RecomUser from "../ui/RecomUser";
-import { getAllUser, getToken } from "../../services/userApi";
+import { getAllUser } from "../../services/userApi";
 import { useEffect, useState } from "react";
 import RecomendationSkeleton from "../../skeleton/Recommendation/RecommendationSkeleton";
-import { jwtDecode} from "jwt-decode";
-import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../../store/authStore";
 
 const RecomFoll = () => {
-  const [users, setUsers] = useState([]);
-  const [currentUser_id, setCurrentUser_id] = useState(0)
+  const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const { user } = useAuthStore();
 
-  useEffect(() => {
-    const fetchToken = async () => {
-      const res = await getToken()
-      if (!res) {
-        navigate("/auth/login");
-        setCurrentUser_id(0)
-      }
-      const decode = jwtDecode<any>(res)
-      setCurrentUser_id(decode.id)
-    }
-    fetchToken()
-  },[])
-
-  const usersFillter = users.filter((user:{id:number}) => user.id !== currentUser_id)
-  
+  const usersFillter = users.filter((u: { id: number }) => u.id !== user?.id);
 
   useEffect(() => {
     const fetchUser = async () => {
       const res = await getAllUser();
-      setUsers(res);
+      setUsers(Array.isArray(res) ? res : []);
       setLoading(true);
     };
-
     fetchUser();
   }, []);
 
   
 
   return (
-    <div className="flex flex-col gap-[10px]">
+    <div className="lg:flex flex-col gap-[10px] hidden">
       <h1 className="2xl:text-[24px] lg:text-[20px] font-medium">Recomendation</h1>
 
       <div
@@ -53,9 +36,9 @@ const RecomFoll = () => {
           // <FaSpinner size={23} className="animate-spin" />
           <div className="flex flex-col gap-[24px]">
 {
-          Array.from({length: 4}).map(() => (
+          Array.from({length: 4}).map((_, index) => (
 
-            <RecomendationSkeleton/>
+            <RecomendationSkeleton key={`recommendation-skeleton-${index}`} />
           ))}
           </div>
 
@@ -64,6 +47,7 @@ const RecomFoll = () => {
           <>
             {usersFillter.map((user: any) => (
               <RecomUser
+                key={user.id}
                 id={user.id}
                 image={user.image}
                 username={user.username}

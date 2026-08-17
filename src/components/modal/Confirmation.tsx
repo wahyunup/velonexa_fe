@@ -11,7 +11,7 @@ const ConfirmationModal = ({
   handleTrue: () => void;
   heading: string;
   subheading: string;
-  lableTrue: string;
+  lableTrue: any;
 }) => {
   return (
     <>

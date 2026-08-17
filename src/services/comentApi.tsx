@@ -1,10 +1,8 @@
-import axios from "axios";
+import { api } from "../lib/api";
 
 export const getComment = async (id: number) => {
   try {
-    const res = await axios.get(`https://velonexa-be.vercel.app/comments/feed/${id}`, {
-      withCredentials: true,
-    });
+    const res = await api.get(`/comments/feed/${id}`);
     return res.data;
   } catch (error) {
     throw error;
@@ -13,11 +11,7 @@ export const getComment = async (id: number) => {
 
 export const createComment = async (id: number, content: any) => {
   try {
-    const res = await axios.post(
-      `https://velonexa-be.vercel.app/comments/feed/${id}`,
-      { content },
-      { withCredentials: true }
-    );
+    const res = await api.post(`/comments/feed/${id}`, { content });
     console.log(res.data);
     return res.data;
   } catch (error) {
@@ -27,12 +21,7 @@ export const createComment = async (id: number, content: any) => {
 
 export const createCommentLike = async (feedId: number, likeId: number) => {
   try {
-    const res = await axios.post(
-      `https://velonexa-be.vercel.app/comments/feed/${feedId}/like/${likeId}`, {},
-      {
-        withCredentials: true,
-      }
-    );
+    const res = await api.post(`/comments/feed/${feedId}/like/${likeId}`, {});
     console.log(res.data);
     return res.data;
   } catch (error) {
@@ -42,12 +31,7 @@ export const createCommentLike = async (feedId: number, likeId: number) => {
 
 export const getCommentLikeStatus = async (feedId: number, likeId: number) => {
   try {
-    const res = await axios.get(
-      `https://velonexa-be.vercel.app/comments/feed/${feedId}/like/${likeId}`,
-      {
-        withCredentials: true,
-      }
-    );
+    const res = await api.get(`/comments/feed/${feedId}/like/${likeId}`);
     console.log(res.data);
     return res.data;
   } catch (error) {

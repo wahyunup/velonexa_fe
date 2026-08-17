@@ -3,15 +3,12 @@ import { useEffect, useState } from "react";
 import { FiSend } from "react-icons/fi";
 import CommentList from "../ui/CommentList";
 import { motion, AnimatePresence } from "framer-motion";
-import { getToken } from "../../services/userApi";
-import { jwtDecode } from "jwt-decode";
-import { useNavigate } from "react-router-dom";
 import type { CommentProps } from "../ui";
-import type { appLayoutProps } from "../../pages/layout/type";
 import { MdVerified } from "react-icons/md";
 import { createNotification } from "../../services/NotifApi";
 import { SyncLoader } from "react-spinners";
 import CommentListSkeleton from "../../skeleton/CommentList/CommentListSkeleton";
+import { useAuthStore } from "../../store/authStore";
 
 const PostingOverviewCurent = ({
   handlePostingOverview,
@@ -35,28 +32,12 @@ const PostingOverviewCurent = ({
   handlingReport: (feed_id: number) => void;
 }) => {
   const [comments, setComments] = useState([]);
-  const [user, setUser] = useState({ image: "" });
   const [commentForm, setCommentForm] = useState({ content: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingSendComment, setIsLoadingSendComment] = useState(false);
-  const [isLoadingUserProfile, setIsLoadingUserProfile] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    setIsLoadingUserProfile(true)
-    const fetchUser = async () => {
-      const res = await getToken();
-      if (!res) {
-        navigate("/auth/login");
-        setUser({ image: "" });
-      }
-      const decode = jwtDecode(res) as appLayoutProps;
-      setUser({ image: decode.image });
-      setIsLoadingUserProfile(false)
-    };
-    fetchUser();
-  }, []);
+  const { user, isLoading: isLoadingUserProfile } = useAuthStore();
 
   useEffect(() => {
     const fetchComment = async () => {
@@ -80,10 +61,10 @@ const PostingOverviewCurent = ({
     e.preventDefault();
     try {
       setIsLoadingSendComment(true)
+      setCommentForm({ content: "" });
       await createComment(feedId, commentForm.content);
       const res = await getComment(feedId);
       setComments(res.data);
-      setCommentForm({ content: "" });
       setIsLoadingSendComment(false)
       createNotification({
         target_id: user_id,
@@ -108,7 +89,7 @@ const PostingOverviewCurent = ({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="bg-white 2xl:px-[31px] 2xl:py-[41px] lg:p-3 2xl:w-[1120.5px] 2xl:h-[800px] lg:w-[850px] lg:h-[600px] z-20 rounded-2xl flex gap-3">
+            className="bg-white 2xl:px-3 2xl:py-3 lg:p-3 2xl:w-[1120.5px] 2xl:h-[800px] lg:w-[850px] lg:h-[600px] z-20 rounded-2xl flex gap-3">
             
             {/* LEFT SECTION */}
             <div className="flex flex-col gap-[15px]">

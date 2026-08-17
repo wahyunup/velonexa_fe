@@ -36,12 +36,12 @@ const Explore = () => {
 
   return (
     <AppLayout classname="">
-      <div className="flex justify-center w-full pt-10 ">
-        <div className="">
-        <div className="grid grid-cols-3 gap-3 px-10">
+      <div className="flex justify-center w-full h-screen pt-3 md:pt-10 overflow-y-scroll thin-scrollbar stable-scrollbar">
+        <div>
+        <div className="grid grid-cols-3 gap-1 md:gap-3 px-3 md:px-10">
           {isLoading ? (
             
-              Array.from({length: 9}).map(() => (
+              Array.from({length: 21}).map(() => (
 
                 <ExplorerSkeleton/>
               ))
@@ -49,7 +49,7 @@ const Explore = () => {
             <>
               {feeds.map((feed: GetFeedProps) => (
                 <div
-                  className="w-[268px] h-[268px] cursor-pointer overflow-hidden"
+                  className="md:w-[268px] md:h-[268px] cursor-pointer overflow-hidden"
                   onClick={() => handleSelectedFeed(feed)}>
                   <img
                     src={feed.image}
@@ -84,7 +84,6 @@ const Explore = () => {
           createdAt={selectedFeed?.createdAt}
           description={selectedFeed?.description}
           feedId={selectedFeed?.id}
-          getFeed={getFeeds}
           handlePostingOverview={() => setPostingOverview(false)}
           image={selectedFeed?.image}
           like_count={selectedFeed?.like_count}

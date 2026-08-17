@@ -1,23 +1,20 @@
-import axios from "axios";
+import { api } from "../lib/api";
 
-export const getBookmark = async (user_id:number) => {
+export const getBookmark = async (user_id: number) => {
   try {
-    const res = await axios.get(`https://velonexa-be.vercel.app/bookmark/${user_id}`, {
-      withCredentials: true,
-    });
+    const res = await api.get(`/bookmark/${user_id}`);
     return res.data;
   } catch (error) {
     console.log(error);
   }
 };
 
-export const createBookmark = async (feed_id:number) => {
+export const createBookmark = async (feed_id: number) => {
   try {
-    const res = await axios.post(`https://velonexa-be.vercel.app/bookmark-feed/${feed_id}`,{}, {
-      withCredentials: true,
-    });
+    const res = await api.post(`/bookmark-feed/${feed_id}`, {});
     return res.data;
   } catch (error) {
     console.log(error);
   }
 };
+

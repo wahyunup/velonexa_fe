@@ -8,15 +8,16 @@ const AppLayout = ({
   children: React.ReactNode;
   classname: string;
 }) => {
-
-// bg-[#FCFCFC]
+  // bg-[#FCFCFC]
   return (
     <>
-      <div className={`${classname} bg-[#FCFCFC] flex`}>
+    
+      <div
+        className={`${classname} bg-[#FCFCFC] flex flex-col-reverse md:flex-row `}>
+       
         {/* sidebar */}
         <Sidebar />
         {children}
-       
       </div>
       <ToastContainer />
     </>

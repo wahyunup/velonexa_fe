@@ -11,6 +11,7 @@ export interface SidebarNavProps {
   href?: string;
   icon: ReactNode;
   isRead?: boolean;
+  classname?:string;
 }
 
 export interface FeedheaderProps {
@@ -53,7 +54,6 @@ export interface InteracFeedProps {
   likeCount: number;
   isOpen: boolean;
   feedId: number;
-  refreshFeed: () => void;
 }
 
 export interface InteracFeedCurentProps {
@@ -89,11 +89,12 @@ export interface CommentListProps {
 }
 
 export interface InputChatProps {
-  handleSendChat: (e) => void;
+  handleSendChat: (e: React.FormEvent<HTMLFormElement>) => void;
   user: any;
   setChatValue: any;
   chatValue: any;
-  isLoadingSendComment : boolean
+  isLoadingSendChat : boolean;
+  classname?: string
 }
 
 export interface BodyChatProps {
@@ -105,7 +106,7 @@ export interface BodyChatProps {
 export interface CommentProps {
   id: number;
   user: { id : number,image: string; username: string };
-  likes: { createdAt: number };
+  likes: any;
   field_comment: string;
 }
 

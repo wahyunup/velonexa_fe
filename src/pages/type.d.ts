@@ -13,5 +13,10 @@ export interface ChatProps {
 } 
 
 export interface UserProps {
-    id: number
+    id: number;
+    username?: string;
+    profileImage?: string;
+    display_name?: string;
+    bio?: string;
+    image?: string;
 }

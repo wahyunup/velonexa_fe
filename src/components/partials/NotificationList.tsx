@@ -46,7 +46,7 @@ const NotificationList = ({
             <img className="w-full h-full" src={actorImage} alt="" />
           </div>
           <div>
-            <p className="2xl:text-[15px] md:text-sm text-[#101010]">
+            <p className="2xl:text-[15px] text-[13.5px] md:text-sm text-[#101010]">
               <span className="font-semibold ml-[10px]">{username}</span> {children}
             </p>
           </div>

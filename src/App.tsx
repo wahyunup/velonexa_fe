@@ -10,13 +10,18 @@ import Reels from "./pages/_reels/Reels";
 import Notification from "./pages/_notification/Notification";
 import CurentUserDetail from "./pages/_userDetail/CurentUserDetail";
 import Profile from "./pages/_settings/Profile/Profile";
-
 import Fallback from "./pages/fallback/Fallback";
 import UserDetail from "./pages/_userDetail/UserDetail";
-
+import { useEffect } from "react";
+import { useAuthStore } from "./store/authStore";
 
 function App() {
- 
+  const initAuth = useAuthStore((state) => state.initAuth);
+
+  // Init auth sekali saat app pertama load
+  useEffect(() => {
+    initAuth();
+  }, []);
 
   return (
     <>
@@ -38,11 +43,6 @@ function App() {
 
           <Route path="/setting">
             <Route path="profile" element={<Profile/>}/>
-            {/* <Route path="account" element={<Account/>}/>
-            <Route path="block" element={<Block/>}/>
-            <Route path="appearance" element={<Appearance/>}/>
-            <Route path="language" element={<Language/>}/>
-            <Route path="support" element={<Support/>}/> */}
           </Route>
 
           <Route path="*" element={<Fallback/>}/>

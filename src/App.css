@@ -21,3 +21,15 @@
   background-color: #c4c4c4;
   border-radius: 9999px;
 }
+
+@keyframes wave {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.wave-bg {
+  background: linear-gradient(270deg, #3971FF, #668be9, #3971FF);
+  background-size: 400% 400%;
+  animation: wave 6s ease-in-out infinite;
+}

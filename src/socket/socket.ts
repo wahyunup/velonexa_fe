@@ -1,5 +1,9 @@
-// import { io } from "socket.io-client";
+import { io } from "socket.io-client";
 
-// export const socket = io("https://velonexa-be.vercel.app/", {
-//     withCredentials : true
-// })
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? "http://localhost:3001";
+
+export const socket = io(SOCKET_URL, {
+  withCredentials: true,
+  autoConnect: false,
+  transports: ["websocket", "polling"],
+});

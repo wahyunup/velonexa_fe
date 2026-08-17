@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppLayout from "../layout/AppLayout";
 import {
   createNewChat,
@@ -7,127 +7,134 @@ import {
 } from "../../services/ChatApi";
 import type { userChatListProps, UserProps } from "../type";
 import UserChatList from "../../components/partials/UserChatList";
-import { getAllUser, getToken } from "../../services/userApi";
-import { jwtDecode } from "jwt-decode";
 import InputChat from "../../components/partials/InputChat";
 import BodyChat from "../../components/partials/BodyChat";
 import ChatListSkeleton from "../../skeleton/ChatList/ChatListSkeleton";
 import ListUser from "../../components/partials/ListUser";
 import { useNavigate } from "react-router-dom";
+import { IoIosArrowBack } from "react-icons/io";
+import { useAuthStore } from "../../store/authStore";
+import { socket } from "../../socket/socket";
 
 const Message = () => {
   const [userChatList, setUserChatList] = useState([]);
-  const [selectedChat, setSelectedChat] = useState<userChatListProps | null>(
-    null
-  );
-
+  const [selectedChat, setSelectedChat] = useState<userChatListProps | null>(null);
   const [bodyChat, setBodyChat] = useState([]);
-  const [user, setUser] = useState<UserProps | undefined>();
   const [chatValue, setChatValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingBody, setIsLoadingBody] = useState(false);
   const [isOpenUserList, setIsOpenUserList] = useState(false);
-  const [allUser, setAllUser] = useState([]);
-  const [isLoadingSendComment, setIsLoadingSendComment] = useState(false);
+  const [IsOpenMobileChat, setIsOpenMobileChat] = useState(false);
+  const [isLoadingSendChat, setIsLoadingSendChat] = useState(false);
+  const lastChat = useRef(null);
 
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchUser = async () => {
-      const res = await getToken();
-      if (!res) {
-        navigate("auth/login");
-        setUser({ id: 0 });
-      }
-      const decode = jwtDecode<UserProps>(res);
-      setUser(decode);
-    };
-    fetchUser();
-  }, []);
-
-  useEffect(() => {
-    const fetchAllUser = async () => {
-      const res = await getAllUser();
-
-      setAllUser(res);
-    };
-    fetchAllUser();
-  }, []);
-
- useEffect(() => {
-  if (!selectedChat) return;
-
-  
-  // fetch pertama sekali (untuk tampilan awal)
-  const fetchFirst = async () => {
-    setIsLoadingBody(true);
-    try {
-      const res = await getChatCurrentUser(selectedChat.id);
-      setBodyChat(res.chat);
-      setIsLoadingBody(false); // loading selesai setelah fetch pertama
-    } catch (err) {
-      console.error(err);
-      setIsLoadingBody(false);
+    if (!isAuthLoading && !isAuthenticated) {
+      navigate("/auth/login");
     }
-  };
+  }, [isAuthLoading, isAuthenticated]);
 
-  fetchFirst();
-
-  // polling data tiap 1 detik TANPA set loading
-  const interval = setInterval(async () => {
-    try {
-      const res = await getChatCurrentUser(selectedChat.id);
-      setBodyChat(res.chat);
-    } catch (err) {
-      console.error(err);
-    }
-  }, 1000);
-
-  return () => clearInterval(interval);
-}, [selectedChat]);
-
-
-
+  // Connect socket saat komponen mount, join room pribadi
   useEffect(() => {
-    setIsLoading(true);
+    if (!user?.id) return;
+
+    socket.connect();
+    socket.emit("user_join", user.id);
+
+    // Terima pesan baru dari socket
+    socket.on("new_chat", (newMessage: any) => {
+      // Update body chat kalau pesan masuk untuk conversation yang sedang dibuka
+      setBodyChat((prev: any) => {
+        const alreadyExists = prev.some((m: any) => m.id === newMessage.id);
+        if (alreadyExists) return prev;
+        return [...prev, newMessage];
+      });
+
+      // Update chat list (preview pesan terakhir)
+      setUserChatList((prev: any) =>
+        prev.map((chat: any) => {
+          const isRelated =
+            chat.id === newMessage.actor_id || chat.id === newMessage.target_id;
+          return isRelated
+            ? { ...chat, lastMessage: newMessage.message }
+            : chat;
+        })
+      );
+    });
+
+    return () => {
+      socket.off("new_chat");
+      socket.disconnect();
+    };
+  }, [user?.id]);
+
+  // Fetch chat list saat pertama mount
+  useEffect(() => {
     const fetchChats = async () => {
+      setIsLoading(true);
       const res = await getChat();
       setUserChatList(res.users);
+      lastChat.current = res.users[0]?.lastMessage;
       setIsLoading(false);
     };
-
     fetchChats();
-
-    const interval = setInterval( async() => {
-      const res = await getChat();
-      setUserChatList(res.users);
-    },1000)
-
-    return () => clearInterval(interval)
   }, []);
+
+  // Fetch body chat saat pilih conversation
+  useEffect(() => {
+    if (!selectedChat) return;
+
+    const fetchBody = async () => {
+      setIsLoadingBody(true);
+      try {
+        const res = await getChatCurrentUser(selectedChat.id);
+        setBodyChat(res.chat);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoadingBody(false);
+      }
+    };
+    fetchBody();
+  }, [selectedChat]);
 
   const handleShowDetailChat = (chat: userChatListProps) => {
     setSelectedChat(chat);
     setChatValue("");
+    setIsOpenMobileChat(true);
   };
 
-  const handleSendChat = async (e: React.FormEvent<HTMLButtonElement>) => {
+  const handleSendChat = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedChat) return;
-    setIsLoadingSendComment(true)
+    if (!selectedChat || !chatValue.trim()) return;
 
-    const res = await createNewChat(chatValue, selectedChat.id);
+    setIsLoadingSendChat(true);
+    const message = chatValue;
     setChatValue("");
-setIsLoadingSendComment(false)
-    return res;
+
+    // Kirim via socket — tidak perlu HTTP request untuk send
+    socket.emit("send_chat", {
+      user_id: user?.id,
+      target_id: selectedChat.id,
+      message,
+    });
+
+    setIsLoadingSendChat(false);
   };
+
+  const userAsUserProps: UserProps | undefined = user
+    ? { id: user.id, username: user.username, image: user.image }
+    : undefined;
 
   return (
     <AppLayout classname="flex">
-      <div className="flex w-full ">
-        <div className="bg-white h-svh p-10 flex flex-col gap-[29px] border-r-1 border-[#F4F4F4] w-[50%]">
+      <div className="flex w-full">
+        <div className={`bg-white ${IsOpenMobileChat ? "h-full" : "h-screen"} p-10 flex flex-col gap-[29px] border-r-1 border-[#F4F4F4] w-[100%] md:w-[50%]`}>
           <p className="text-[27px] font-medium ">Message</p>
-          <div className="flex flex-col gap-[7px] overflow-y-scroll thin-scrollbar  h-full">
+          <div className="flex flex-col gap-[7px] overflow-y-scroll thin-scrollbar h-full">
             {isLoading ? (
               Array.from({ length: 5 }).map(() => <ChatListSkeleton />)
             ) : userChatList.length > 0 ? (
@@ -155,7 +162,7 @@ setIsLoadingSendComment(false)
           </div>
         </div>
 
-        <div className="bg-white w-full ">
+        <div className={`bg-white w-full hidden md:inline`}>
           {selectedChat === null ? (
             <div className="flex h-full justify-center items-center">
               <p className="text-center">
@@ -164,7 +171,8 @@ setIsLoadingSendComment(false)
               </p>
             </div>
           ) : (
-            <div className="h-screen flex flex-col justify-between bg-red">
+            <div
+              className={`  h-screen md:flex flex-col justify-between bg-white`}>
               <div
                 className="h-full overflow-y-scroll thin-scrollbar bg-cover bg-center relative"
                 style={{
@@ -191,7 +199,7 @@ setIsLoadingSendComment(false)
                 <BodyChat
                   isLoading={isLoadingBody}
                   bodyChat={bodyChat}
-                  user={user}
+                  user={userAsUserProps}
                 />
               </div>
               {/* input chat */}
@@ -199,18 +207,63 @@ setIsLoadingSendComment(false)
                 handleSendChat={handleSendChat}
                 chatValue={chatValue}
                 setChatValue={setChatValue}
-                isLoadingSendComment={isLoadingSendComment}
-                user={user}
+                isLoadingSendChat={isLoadingSendChat}
+                user={userAsUserProps}
               />
             </div>
           )}
         </div>
+
+        {IsOpenMobileChat && (
+          <div className="fixed bg-white h-full w-full z-10 md:hidden">
+            <div
+              className="h-full overflow-y-scroll thin-scrollbar bg-cover bg-center relative pb-[80px]"
+              style={{
+                backgroundImage: "url('/background/background-chat.jpg')",
+                backgroundSize: "500px",
+                backgroundColor: "rgba(0, 0, 0, 0.05)",
+                backgroundBlendMode: "overlay",
+              }}>
+              {/* header chatt */}
+              <div className="flex sticky top-0 z-10  gap-[10px] items-center bg-white border-b-1 border-[#F4F4F4] py-[15px] px-[20px] ">
+
+            <IoIosArrowBack color="#3971FF" size={25} onClick={() => setIsOpenMobileChat(false)}/>
+
+                <div className="w-[40px] h-[40px] overflow-hidden rounded-full">
+                  <img
+                    className="object-cover w-full h-full"
+                    src={`${selectedChat?.image}`}
+                    alt=""
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm">{selectedChat?.username}</span>
+                  <span className="text-xs text-[#00B11C]">online</span>
+                </div>
+              </div>
+              {/* body chat */}
+              <BodyChat
+                isLoading={isLoadingBody}
+                bodyChat={bodyChat}
+                user={userAsUserProps}
+              />
+            </div>
+            {/* input chat */}
+            <InputChat
+              handleSendChat={handleSendChat}
+              chatValue={chatValue}
+              setChatValue={setChatValue}
+              isLoadingSendChat={isLoadingSendChat}
+              user={userAsUserProps}
+              classname="absolute z-20 bottom-0 w-full"
+              />
+          </div>
+        )}
       </div>
 
       {isOpenUserList && (
         <ListUser
           handleFalse={() => setIsOpenUserList(false)}
-          allUser={allUser}
         />
       )}
     </AppLayout>

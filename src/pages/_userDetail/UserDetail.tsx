@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import { detailUser, getToken, getUserDetail } from "../../services/userApi";
+import { detailUser } from "../../services/userApi";
 import AppLayout from "../layout/AppLayout";
 import UserDetailHeader from "../../components/partials/UserDetailHeader";
 import UserDetailFeed from "../../components/partials/UserDetailFeed";
 import { useNavigate, useParams } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
-import type { GetFeedProps, MyJwtPayload } from "../../components/ui";
+import type { GetFeedProps } from "../../components/ui";
 import PostingOverview from "../../components/partials/PostingOverview";
-import { getFeeds } from "../../services/FeedApi";
 import {
   getFollowers,
   getFollowersUser,
@@ -19,6 +17,7 @@ import { IoImage, IoImageOutline } from "react-icons/io5";
 import { IoLockClosedOutline } from "react-icons/io5";
 import { GoBookmarkSlash } from "react-icons/go";
 import { CiImageOff } from "react-icons/ci";
+import { useAuthStore } from "../../store/authStore";
 
 const UserDetail = () => {
   const [user, setUser] = useState({
@@ -29,9 +28,10 @@ const UserDetail = () => {
     email: "",
     image: "",
   });
-  const [userLogin, setUserLogin] = useState<MyJwtPayload>();
 
-  // console.log("user ===>", user);
+  // currentUser_id diambil langsung dari store — tidak perlu fetch getUserDetail lagi
+  const { user: authUser, isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
+  const currentUser_id = authUser?.id ?? 0;
 
   const [feed, setFeed] = useState([]);
   const [bookmark, setBookmark] = useState([]);
@@ -41,7 +41,6 @@ const UserDetail = () => {
   const [selectedFeed, setSelectedFeed] = useState<GetFeedProps | null>(null);
   const [postingOverview, setPostingOverview] = useState(false);
   const [isFollow, setIsFollow] = useState(false);
-  const [currentUser_id, setCurrentUser_id] = useState(0);
   const [isActive, setIsActive] = useState("post");
   const navigate = useNavigate();
 
@@ -49,20 +48,13 @@ const UserDetail = () => {
   const userId = Number(id);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      const res = await getToken();
-      if(!res) {
-        navigate("auth/login")
-        setUserLogin({email:"",
-          id:0,
-          username:""
-        })
-      }
-      const decode = jwtDecode<MyJwtPayload>(res);
-      setUserLogin(decode);
-    };
-    fetchUser();
-  });
+    // Tunggu initAuth selesai dulu sebelum redirect
+    // Kalau langsung cek isAuthenticated saat isLoading=true, nilainya false
+    // padahal token mungkin valid — ini yang bikin redirect ke login padahal sudah login
+    if (!isAuthLoading && !isAuthenticated) {
+      navigate("/auth/login");
+    }
+  }, [isAuthLoading, isAuthenticated]);
 
   useEffect(() => {
     const fetchUserDetail = async () => {
@@ -96,17 +88,8 @@ const UserDetail = () => {
     fetchFollowers();
   }, [userId]);
 
-  useEffect(() => {
-    const fetchCurrentUser = async () => {
-      const res = await getUserDetail();
-      setCurrentUser_id(res.user.id);
-    };
-    fetchCurrentUser();
-  }, []);
-
   const getStatus = async () => {
     const res = await getFollowers(userId);
-    console.log("get followers", res);
     const status = Array.isArray(res.followingMaping)
       ? res.followingMaping.some(
           (item: any) =>
@@ -121,7 +104,6 @@ const UserDetail = () => {
   }, [userId, currentUser_id]);
 
   const handleSelectedFeed = (f: GetFeedProps) => {
-    console.log("fffff", f, user);
 
     setSelectedFeed(f);
     setPostingOverview(!postingOverview);
@@ -130,7 +112,6 @@ const UserDetail = () => {
   useEffect(() => {
     const fetchBookmark = async () => {
       const res = await getBookmark(user.id);
-      console.log("bookmark", res.bookmark);
       setBookmark(res.bookmark);
     };
     fetchBookmark();
@@ -147,8 +128,8 @@ const UserDetail = () => {
           </>
         ) : (
           <>
-            <div className=" w-full flex justify-center">
-              <div className="2xl:w-[1000px] px-10">
+            <div className=" w-full flex justify-center overflow-x-hidden">
+              <div className="md:w-[1000px] h-svh w-[460px] px-10">
                 <UserDetailHeader
                   fetchFollowing={fetchFollow}
                   getStatus={getStatus}
@@ -191,7 +172,7 @@ const UserDetail = () => {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
+                <div className="grid grid-cols-3 md:h-fit gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
                   {isActive === "post" ? (
                     <>
                       {
@@ -224,7 +205,7 @@ const UserDetail = () => {
                   ) : isActive === "saved" ? (
                     <>
                       {bookmark.length > 0 ? (
-                        user.id === userLogin?.id ? (
+                        user.id === authUser?.id ? (
                           bookmark.map((b: GetFeedProps) => (
                             <div
                               key={b.id}
@@ -277,7 +258,6 @@ const UserDetail = () => {
                 profileImage={
                   isActive === "saved" ? selectedFeed?.user?.image : user.image
                 }
-                getFeed={getFeeds}
                 address={selectedFeed.address}
                 createdAt={selectedFeed.createdAt}
                 description={selectedFeed.description}
