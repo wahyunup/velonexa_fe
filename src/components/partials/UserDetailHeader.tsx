@@ -32,7 +32,7 @@ const UserDetailHeader = ({
   const [isOpen, setIsOpen] = useState(false);
   const [chatValue, setChatValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   // Ambil email dari store — tidak perlu fetch token lagi
   const { user: authUser } = useAuthStore();

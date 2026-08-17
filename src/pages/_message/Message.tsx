@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AppLayout from "../layout/AppLayout";
 import {
-  createNewChat,
   getChat,
   getChatCurrentUser,
 } from "../../services/ChatApi";
