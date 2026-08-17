@@ -15,7 +15,7 @@ interface AuthStore {
   isLoading: boolean;
   isAuthenticated: boolean;
 
-  // Inisialisasi store — fetch token sekali, decode, simpan user
+  // Inisialisasi store — fetch token sekali, decode, simpan users
   initAuth: () => Promise<void>;
 
   // Set manual saat login berhasil (tanpa re-fetch token)
