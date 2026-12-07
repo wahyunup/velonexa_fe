@@ -2,7 +2,7 @@
 
 **Kenalan dengan Velonexa: tempat untuk berbagi cerita, menemukan hal baru, dan tetap terhubung dengan komunitas.**
 
-Bayangkan satu platform sosial yang bikin pengguna gampang mengikuti obrolan, berbagi konten, dan menemukan orang-orang dengan minat yang sama. Itulah yang ingin dibangun Velonexa—pengalaman sosial yang praktis, seru dijelajahi, dan nyaman dipakai lewat web.
+Bayangkan satu platform sosial yang bikin pengguna gampang mengikuti obrolan, berbagi konten, dan menemukan orang-orang dengan minat yang sama. Itulah yang ingin dibangun Velonexa pengalaman sosial yang praktis, seru dijelajahi, dan nyaman dipakai lewat web.
 
 ## Apa yang bisa dilakukan di Velonexa?
 
