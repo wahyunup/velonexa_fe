@@ -6,12 +6,12 @@ Bayangkan satu platform sosial yang bikin pengguna gampang mengikuti obrolan, be
 
 ## Apa yang bisa dilakukan di Velonexa?
 
-- **Berbagi dan ngobrol lewat feed** — buat postingan, kasih like, tulis komentar, atau simpan konten yang ingin dilihat lagi.
-- **Cari inspirasi dan orang baru** — jelajahi konten, cari pengguna, dan lihat rekomendasi akun.
-- **Bangun koneksi** — ikuti pengguna lain, kunjungi profil mereka, dan kelola profilmu sendiri.
-- **Tetap terhubung** — kirim pesan dan cek notifikasi aktivitas terbaru.
-- **Jelajahi lebih banyak** — buka reels dan atur preferensi akun atau profil.
-- **Mulai dengan mudah** — pengguna bisa mendaftar atau masuk ke akun mereka.
+- **Berbagi dan ngobrol lewat feed** : buat postingan, kasih like, tulis komentar, atau simpan konten yang ingin dilihat lagi.
+- **Cari inspirasi dan orang baru** : jelajahi konten, cari pengguna, dan lihat rekomendasi akun.
+- **Bangun koneksi** : ikuti pengguna lain, kunjungi profil mereka, dan kelola profilmu sendiri.
+- **Tetap terhubung** : kirim pesan dan cek notifikasi aktivitas terbaru.
+- **Jelajahi lebih banyak** : buka reels dan atur preferensi akun atau profil.
+- **Mulai dengan mudah** : pengguna bisa mendaftar atau masuk ke akun mereka.
 
 ## Dibangun dengan teknologi apa?
 
