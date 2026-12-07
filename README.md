@@ -1,54 +1,83 @@
-# React + TypeScript + Vite
+# Velonexa
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Kenalan dengan Velonexa: tempat untuk berbagi cerita, menemukan hal baru, dan tetap terhubung dengan komunitas.**
 
-Currently, two official plugins are available:
+Bayangkan satu platform sosial yang bikin pengguna gampang mengikuti obrolan, berbagi konten, dan menemukan orang-orang dengan minat yang sama. Itulah yang ingin dibangun Velonexa—pengalaman sosial yang praktis, seru dijelajahi, dan nyaman dipakai lewat web.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Apa yang bisa dilakukan di Velonexa?
 
-## Expanding the ESLint configuration
+- **Berbagi dan ngobrol lewat feed** — buat postingan, kasih like, tulis komentar, atau simpan konten yang ingin dilihat lagi.
+- **Cari inspirasi dan orang baru** — jelajahi konten, cari pengguna, dan lihat rekomendasi akun.
+- **Bangun koneksi** — ikuti pengguna lain, kunjungi profil mereka, dan kelola profilmu sendiri.
+- **Tetap terhubung** — kirim pesan dan cek notifikasi aktivitas terbaru.
+- **Jelajahi lebih banyak** — buka reels dan atur preferensi akun atau profil.
+- **Mulai dengan mudah** — pengguna bisa mendaftar atau masuk ke akun mereka.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Dibangun dengan teknologi apa?
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+| Area | Teknologi |
+| --- | --- |
+| UI | React 19, TypeScript |
+| Build dan development server | Vite 6 |
+| Styling | Tailwind CSS 4 |
+| Navigasi | React Router 7 |
+| State management | Zustand |
+| Integrasi HTTP | Axios |
+| Komunikasi real-time | Socket.IO Client |
+| Animasi dan ikon | Framer Motion, React Icons |
+| Utilitas UI | React Toastify, React Spinners |
+| Utilitas tanggal dan token | Day.js, jwt-decode |
+| Kualitas kode | ESLint, TypeScript |
+
+## Susunan project-nya
+
+Struktur project dibuat supaya bagian tampilan, halaman, dan komunikasi ke backend punya tempat masing-masing. Jadi lebih gampang dipahami dan dikembangkan:
+
+```text
+src/
+├── assets/                 # Aset visual yang diimpor oleh aplikasi
+├── components/
+│   ├── modal/              # Dialog dan modal
+│   ├── partials/           # Bagian UI yang lebih besar, mis. sidebar dan feed
+│   └── ui/                 # Komponen UI yang dapat digunakan kembali
+├── lib/                    # Infrastruktur dan konfigurasi library, termasuk Axios
+├── pages/                  # Halaman dan route aplikasi
+│   ├── auth/               # Login dan pendaftaran
+│   ├── home/               # Halaman utama
+│   ├── layout/             # Layout aplikasi, autentikasi, dan pengaturan
+│   ├── _explore/           # Penjelajahan konten
+│   ├── _message/           # Pesan
+│   ├── _notification/      # Notifikasi
+│   ├── _reels/             # Reels
+│   ├── _search/            # Pencarian
+│   ├── _settings/          # Pengaturan akun dan profil
+│   ├── _userDetail/        # Detail profil pengguna
+│   └── fallback/           # Halaman route tidak ditemukan
+├── services/               # Fungsi akses API per domain fitur
+├── skeleton/               # Placeholder saat konten sedang dimuat
+├── socket/                 # Koneksi Socket.IO
+├── store/                  # State global, termasuk status autentikasi
+└── utils/                  # Fungsi bantu, mis. decoding token
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Cara kerjanya
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Alurnya sederhana: `pages/` mengatur halaman yang dibuka, lalu `components/` menyusun tampilannya. Saat perlu mengambil atau mengirim data, aplikasi memakai Axios dari `lib/` dan fungsi-fungsi di `services/`. Status login disimpan di `store/`, sementara koneksi pesan real-time ditangani `socket/`. Selama data dimuat, `skeleton/` menampilkan placeholder supaya halaman tidak terasa kosong.
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+## Mau coba di komputer sendiri?
+
+Pastikan Node.js dan npm sudah terpasang, lalu jalankan:
+
+```bash
+npm install
+npm run dev
+```
+
+## Perintah yang sering dipakai
+
+```bash
+npm run dev      # Menjalankan development server
+npm run build    # Memeriksa TypeScript dan membuat build produksi
+npm run preview  # Meninjau build produksi secara lokal
+npm run lint     # Menjalankan ESLint
 ```
