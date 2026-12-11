@@ -4,7 +4,7 @@ import {
   getChat,
   getChatCurrentUser,
 } from "../../services/ChatApi";
-import type { userChatListProps, UserProps } from "../type";
+import type { ChatProps, userChatListProps, UserProps } from "../type";
 import UserChatList from "../../components/partials/UserChatList";
 import InputChat from "../../components/partials/InputChat";
 import BodyChat from "../../components/partials/BodyChat";
@@ -16,16 +16,16 @@ import { useAuthStore } from "../../store/authStore";
 import { socket } from "../../socket/socket";
 
 const Message = () => {
-  const [userChatList, setUserChatList] = useState([]);
+  const [userChatList, setUserChatList] = useState<userChatListProps[]>([]);
   const [selectedChat, setSelectedChat] = useState<userChatListProps | null>(null);
-  const [bodyChat, setBodyChat] = useState([]);
+  const [bodyChat, setBodyChat] = useState<ChatProps[]>([]);
   const [chatValue, setChatValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingBody, setIsLoadingBody] = useState(false);
   const [isOpenUserList, setIsOpenUserList] = useState(false);
   const [IsOpenMobileChat, setIsOpenMobileChat] = useState(false);
   const [isLoadingSendChat, setIsLoadingSendChat] = useState(false);
-  const lastChat = useRef(null);
+  const lastChat = useRef<string | undefined>(undefined);
 
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
   const navigate = useNavigate();
@@ -34,27 +34,24 @@ const Message = () => {
     if (!isAuthLoading && !isAuthenticated) {
       navigate("/auth/login");
     }
-  }, [isAuthLoading, isAuthenticated]);
+  }, [isAuthLoading, isAuthenticated, navigate]);
 
-  // Connect socket saat komponen mount, join room pribadi
+  // Listen for incoming messages while the app-level socket stays connected
   useEffect(() => {
     if (!user?.id) return;
 
-    socket.connect();
-    socket.emit("user_join", user.id);
-
     // Terima pesan baru dari socket
-    socket.on("new_chat", (newMessage: any) => {
+    const handleNewChat = (newMessage: ChatProps) => {
       // Update body chat kalau pesan masuk untuk conversation yang sedang dibuka
-      setBodyChat((prev: any) => {
-        const alreadyExists = prev.some((m: any) => m.id === newMessage.id);
+      setBodyChat((prev) => {
+        const alreadyExists = prev.some((message) => message.id === newMessage.id);
         if (alreadyExists) return prev;
         return [...prev, newMessage];
       });
 
       // Update chat list (preview pesan terakhir)
-      setUserChatList((prev: any) =>
-        prev.map((chat: any) => {
+      setUserChatList((prev) =>
+        prev.map((chat) => {
           const isRelated =
             chat.id === newMessage.actor_id || chat.id === newMessage.target_id;
           return isRelated
@@ -62,11 +59,12 @@ const Message = () => {
             : chat;
         })
       );
-    });
+    };
+
+    socket.on("new_chat", handleNewChat);
 
     return () => {
-      socket.off("new_chat");
-      socket.disconnect();
+      socket.off("new_chat", handleNewChat);
     };
   }, [user?.id]);
 
@@ -116,7 +114,6 @@ const Message = () => {
 
     // Kirim via socket — tidak perlu HTTP request untuk send
     socket.emit("send_chat", {
-      user_id: user?.id,
       target_id: selectedChat.id,
       message,
     });
@@ -137,7 +134,7 @@ const Message = () => {
             {isLoading ? (
               Array.from({ length: 5 }).map(() => <ChatListSkeleton />)
             ) : userChatList.length > 0 ? (
-              userChatList.map((chatList: userChatListProps) => (
+              userChatList.map((chatList) => (
                 <UserChatList
                   id={chatList?.id}
                   onclick={() => handleShowDetailChat(chatList)}

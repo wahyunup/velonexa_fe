@@ -9,6 +9,7 @@ export interface userChatListProps {
 export interface ChatProps {
     id: number,
     actor_id : number,
+    target_id: number,
     message : string    
 } 
 

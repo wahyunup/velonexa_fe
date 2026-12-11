@@ -3,50 +3,73 @@ import { IoNotificationsOutline } from "react-icons/io5";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { getNotif } from "../../services/NotifApi";
-// import { socket } from "../../socket/socket.ts";
-// import { getToken } from "../../services/userApi";
-// import { jwtDecode } from "jwt-decode";
-// import type { appLayoutProps } from "../../pages/layout/type";
+import { socket } from "../../socket/socket";
+
+type NotificationItem = {
+  id: number;
+  isRead: boolean;
+  type: string | null;
+  actor: {
+    id: number;
+    image: string | null;
+    username: string;
+  };
+  feed: { image: string } | null;
+};
 
 const Notification = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [notification, setNotification] = useState<any>([]);
-  // const [user_id, setUser_id] = useState(0);
-
-  // useEffect(() => {
-  //   const fetchUser = async () => {
-  //     const token = await getToken();
-  //     const decode = jwtDecode(token) as appLayoutProps;
-  //     setUser_id(decode.id);
-  //   };
-
-  //   fetchUser();
-  // }, []);
-
-  //   useEffect(() => {
-  //   if (user_id) {
-  //     socket.emit("join_user", user_id);
-  //   }
-  // }, [user_id]);
+  const [notification, setNotification] = useState<NotificationItem[]>([]);
 
   useEffect(() => {
+    let isActive = true;
+    let isFetching = false;
+
+    const handleNewNotification = (newNotif: NotificationItem) => {
+      setNotification((prev) =>
+        prev.some((notif) => notif.id === newNotif.id)
+          ? prev
+          : [newNotif, ...prev]
+      );
+    };
+
+    socket.on("new_notification", handleNewNotification);
+
     const fetchNotif = async () => {
+      if (isFetching) return;
+      isFetching = true;
+
       try {
         const res = await getNotif();
-        setNotification(Array.isArray(res) ? res : []);
-      } catch {
-        setNotification([]);
+        const fetchedNotifications: NotificationItem[] = Array.isArray(res)
+          ? res
+          : [];
+        if (isActive) {
+          setNotification((prev) => {
+            const notificationsById = new Map(
+              [...prev, ...fetchedNotifications].map((notif) => [notif.id, notif])
+            );
+            return Array.from(notificationsById.values());
+          });
+        }
+      } catch (error) {
+        if (isActive) {
+          console.error("Failed to load notifications:", error);
+        }
+      } finally {
+        isFetching = false;
       }
     };
-    fetchNotif();
+    void fetchNotif();
+    const pollingId = window.setInterval(() => {
+      void fetchNotif();
+    }, 15000);
 
-    // socket.on("new_notification", (newNotif: any) => {
-    //   setNotification((prev : any) => [newNotif, ...prev]);
-    // });
-
-    // return () => {
-    //   socket.off("new_notification");
-    // };
+    return () => {
+      isActive = false;
+      window.clearInterval(pollingId);
+      socket.off("new_notification", handleNewNotification);
+    };
   }, []);
 
   return (
@@ -59,7 +82,7 @@ const Notification = () => {
           onMouseLeave={() => setIsOpen(false)}>
           <IoNotificationsOutline size={32} color="#3971FF" />
           {notification.length > 0 &&
-            notification.some((n: any) => n.isRead === false) && (
+            notification.some((n) => n.isRead === false) && (
               <>
                 <div className="bg-red-700 w-[9px] h-[9px] rounded-full absolute top-3 animate-ping right-[13px]"></div>
                 <div className="bg-red-700 w-[9px] h-[9px] rounded-full absolute top-3 right-[13px]"></div>
@@ -78,14 +101,14 @@ const Notification = () => {
               {/* <h1 className="text-[25px] mt-3 font-medium text-[#101010]">Notification</h1> */}
               <div className="flex flex-col gap-2">
                 {notification.length > 0 ? (
-                  notification.map((notif: any) => (
+                  notification.map((notif) => (
                     <>
                       {notif.type === "like" ? (
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           like your post
                         </NotificationList>
@@ -93,8 +116,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           comment your post
                         </NotificationList>
@@ -102,8 +125,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           Following you
                         </NotificationList>
@@ -111,8 +134,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           like your comment
                         </NotificationList>
@@ -139,7 +162,7 @@ const Notification = () => {
       <div className="md:hidden relative" onClick={() => setIsOpen(!isOpen)}>
         <IoNotificationsOutline size={30} color="#3971FF" />
         {notification.length > 0 &&
-          notification.some((n: any) => n.isRead === false) && (
+          notification.some((n) => n.isRead === false) && (
             <>
               <div className="bg-red-700 w-[9px] h-[9px] rounded-full absolute top-1 animate-ping right-[4px]"></div>
               <div className="bg-red-700 w-[9px] h-[9px] rounded-full absolute top-1 right-[4px]"></div>
@@ -158,14 +181,14 @@ const Notification = () => {
               {/* <h1 className="text-[25px] mt-3 font-medium text-[#101010]">Notification</h1> */}
               <div className="flex flex-col gap-2">
                 {notification.length > 0 ? (
-                  notification.map((notif: any) => (
+                  notification.map((notif) => (
                     <>
                       {notif.type === "like" ? (
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           like your post
                         </NotificationList>
@@ -173,8 +196,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           comment your post
                         </NotificationList>
@@ -182,8 +205,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           Following you
                         </NotificationList>
@@ -191,8 +214,8 @@ const Notification = () => {
                         <NotificationList
                           notif_id={notif.id}
                           user_id={notif.actor.id}
-                          actorImage={notif.actor.image}
-                          imageFeed={notif.feed?.image}
+                          actorImage={notif.actor.image ?? ""}
+                          imageFeed={notif.feed?.image ?? ""}
                           username={notif.actor.username}>
                           like your comment
                         </NotificationList>

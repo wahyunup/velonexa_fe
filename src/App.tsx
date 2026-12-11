@@ -14,14 +14,28 @@ import Fallback from "./pages/fallback/Fallback";
 import UserDetail from "./pages/_userDetail/UserDetail";
 import { useEffect } from "react";
 import { useAuthStore } from "./store/authStore";
+import { socket } from "./socket/socket";
 
 function App() {
   const initAuth = useAuthStore((state) => state.initAuth);
+  const { isAuthenticated, user } = useAuthStore();
 
   // Init auth sekali saat app pertama load
   useEffect(() => {
     initAuth();
-  }, []);
+  }, [initAuth]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.id) {
+      socket.connect();
+    } else {
+      socket.disconnect();
+    }
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [isAuthenticated, user?.id]);
 
   return (
     <>
