@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import type { ReactNode } from "react";
 
 const ConfirmationModal = ({
   handleFalse,
@@ -6,12 +7,14 @@ const ConfirmationModal = ({
   heading,
   subheading,
   lableTrue,
+  isLoading = false,
 }: {
   handleFalse: () => void;
   handleTrue: () => void;
   heading: string;
   subheading: string;
-  lableTrue: any;
+  lableTrue: ReactNode;
+  isLoading?: boolean;
 }) => {
   return (
     <>
@@ -27,13 +30,18 @@ const ConfirmationModal = ({
             <p className="text-center text-sm text-gray-600">{subheading}</p>
             <div className="flex gap-2 w-full mt-3">
               <button
+                type="button"
                 onClick={handleFalse}
-                className="cursor-pointer bg-white border hover:bg-[#ffeeee] border-gray-500 hover:border-[#E55757] hover:text-[#E55757] text-black font-medium w-full h-12 rounded-2xl text-sm">
-                Cancle
+                disabled={isLoading}
+                className="cursor-pointer bg-white border hover:bg-[#ffeeee] border-gray-500 hover:border-[#E55757] hover:text-[#E55757] text-black font-medium w-full h-12 rounded-2xl text-sm disabled:cursor-not-allowed disabled:opacity-50">
+                Cancel
               </button>
               <button
+                type="button"
                 onClick={handleTrue}
-                className="cursor-pointer hover:bg-[#c54c4c] bg-[#E55757] text-white font-medium w-full h-12 rounded-2xl text-sm">
+                disabled={isLoading}
+                aria-busy={isLoading}
+                className="cursor-pointer hover:bg-[#c54c4c] bg-[#E55757] text-white font-medium w-full h-12 rounded-2xl text-sm disabled:cursor-not-allowed disabled:opacity-60">
                 {lableTrue}
               </button>
             </div>

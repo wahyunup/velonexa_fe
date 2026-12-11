@@ -1,9 +1,12 @@
 import Button from "../ui/Button";
 import SidebarNav from "../ui/SidebarNav";
 import { GoHome } from "react-icons/go";
-import { IoChatbubbleEllipsesOutline, IoSearchOutline } from "react-icons/io5";
+import {
+  IoChatbubbleEllipsesOutline,
+  IoSearchOutline,
+  IoCompassOutline,
+} from "react-icons/io5";
 import { AiOutlineMessage } from "react-icons/ai";
-import { IoCompassOutline } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useState } from "react";
@@ -13,14 +16,16 @@ import { FaPowerOff } from "react-icons/fa";
 import { CiSquarePlus } from "react-icons/ci";
 import UploadContent from "./UploadContent";
 import { SyncLoader } from "react-spinners";
+import { isAxiosError } from "axios";
 import { api } from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
 
-const Sidebar = () => {
+const Sidebar = ({ hideMobile = false }: { hideMobile?: boolean }) => {
   const { user, isLoading, clearAuth } = useAuthStore();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenPosting, setIsOpenPosting] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const data = {
     displayname: user?.displayname ?? "",
@@ -29,6 +34,8 @@ const Sidebar = () => {
   };
 
   const logOut = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     try {
       const res = await api.patch("/users/logout");
       clearAuth();
@@ -36,8 +43,13 @@ const Sidebar = () => {
       return toast.success(res.data?.msg, {
         onClose: () => navigate("/auth/login"),
       });
-    } catch (error: any) {
-      console.log(error.response.data);
+    } catch (error: unknown) {
+      const message = isAxiosError<{ msg?: string }>(error)
+        ? error.response?.data?.msg
+        : undefined;
+      toast.error(message ?? "Logout failed. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -94,12 +106,6 @@ const Sidebar = () => {
             <SidebarNav icon={<IoCompassOutline size={32} />} href="/explore">
               Explore
             </SidebarNav>
-            {/* <SidebarNav
-              isRead={isRead}
-              icon={<IoNotificationsOutline size={32} />}
-              href="/notification">
-              Notification 
-            </SidebarNav> */}
           </div>
         </div>
 
@@ -148,30 +154,26 @@ const Sidebar = () => {
           </div>
 
           <div className="flex flex-col gap-2 pt-10 2xl:w-full g:w-full">
-            <SidebarNav icon={<GoHome size={32} />} href="/"></SidebarNav>
+            <SidebarNav icon={<GoHome size={32} />} href="/" ariaLabel="Home"></SidebarNav>
             <SidebarNav
               icon={<IoSearchOutline size={32} />}
-              href="/search"></SidebarNav>
+              href="/search"
+              ariaLabel="Search"></SidebarNav>
             <SidebarNav
               icon={<IoChatbubbleEllipsesOutline size={32} />}
-              href="/message"></SidebarNav>
+              href="/message"
+              ariaLabel="Messages"></SidebarNav>
             <SidebarNav
               icon={<IoCompassOutline size={32} />}
-              href="/explore"></SidebarNav>
-            <SidebarNav
-              icon={
-                <CiSquarePlus
-                  onClick={() => setIsOpenPosting(true)}
-                  size={32}
-                />
-              }></SidebarNav>
-
-            {/* <SidebarNav
-              isRead={isRead}
-              icon={<IoNotificationsOutline size={32} />}
-              href="/notification">
-              Notification 
-            </SidebarNav> */}
+              href="/explore"
+              ariaLabel="Explore"></SidebarNav>
+            <button
+              type="button"
+              aria-label="Create a post"
+              onClick={() => setIsOpenPosting(true)}
+              className="w-full cursor-pointer rounded-xl p-3 text-left text-[#ABABAB] hover:bg-[#F8F8F8]">
+              <CiSquarePlus size={32} />
+            </button>
           </div>
         </div>
 
@@ -185,35 +187,43 @@ const Sidebar = () => {
         </Button>
       </div>
 
-      {/* sidebar mobile */}
-      <div className="md:hidden sticky bottom-0 bg-white w-full h-20 flex items-center justify-evenly z-50 border-gray-200 border-t-1 ">
-        <SidebarNav icon={<GoHome size={32} />} href="/"></SidebarNav>
+      {!hideMobile && (
+        <div className="fixed inset-x-0 bottom-0 z-50 flex h-20 w-full items-center justify-around gap-0 border-t border-gray-200 bg-white px-1 md:hidden">
+        <SidebarNav icon={<GoHome size={24} />} href="/" ariaLabel="Home" classname="!p-1 !border-0 !justify-center" buttonClassname="flex-1"></SidebarNav>
         <SidebarNav
-        classname="mr-10"
-          icon={<IoSearchOutline size={32} />}
-          href="/search"></SidebarNav>
-        <div className="absolute left-1/2 -translate-x-1/2 -top-8 px-10">
-          <SidebarNav
-            classname="flex from-[#3971FF] to-[#0048ff] bg-gradient-to-b text-white rounded-full wave-bg  shadow-lg"
-            icon={
-              <CiSquarePlus onClick={() => setIsOpenPosting(true)} size={48} />
-            }></SidebarNav>
+          icon={<IoSearchOutline size={24} />}
+          href="/search"
+          ariaLabel="Search"
+          classname="!p-1 !border-0 !justify-center"
+          buttonClassname="flex-1"></SidebarNav>
+        <button
+          type="button"
+          aria-label="Create a post"
+          onClick={() => setIsOpenPosting(true)}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#3971FF] to-[#0048ff] text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF]">
+          <CiSquarePlus size={30} aria-hidden="true" />
+        </button>
+        <SidebarNav
+          icon={<IoChatbubbleEllipsesOutline size={24} />}
+          href="/message"
+          ariaLabel="Messages"
+          classname="!p-1 !border-0 !justify-center"
+          buttonClassname="flex-1"></SidebarNav>
+        <SidebarNav
+          icon={<IoCompassOutline size={24} />}
+          href="/explore"
+          ariaLabel="Explore"
+          classname="!p-1 !border-0 !justify-center"
+          buttonClassname="flex-1"></SidebarNav>
         </div>
-        <SidebarNav
-         classname="ml-10"
-          icon={<IoChatbubbleEllipsesOutline size={32} />}
-          href="/message"></SidebarNav>
-        <SidebarNav
-          icon={<IoCompassOutline size={32} />}
-          href="/explore"></SidebarNav>
-      </div>
+      )}
 
       {isOpen && (
         <ConfirmationModal
           heading="Leaving So Soon?"
           subheading="You’ll be signed out of your account. Don’t worry, you can log back in anytime."
           lableTrue={
-            isLoading ? (
+            isLoggingOut ? (
               <SyncLoader
                 size={8}
                 margin={1}
@@ -224,6 +234,7 @@ const Sidebar = () => {
               "Logout"
             )
           }
+          isLoading={isLoggingOut}
           handleFalse={() => setIsOpen(false)}
           handleTrue={logOut}
         />

@@ -12,15 +12,17 @@ const ProfileToogle = ({ userData }: { userData: UserProps }) => {
   const Navigate = useNavigate();
 
   const logOut = async () => {
+    if (isLoading) return;
     setIsLoading(true);
     try {
       const res = await api.patch("/users/logout");
-      setIsLoading(false);
       return toast.success(res.data?.msg, {
         onClose: () => Navigate("/auth/login"),
       });
-    } catch (error: any) {
-      console.log(error.response.data);
+    } catch (error) {
+      console.error("Logout failed:", error);
+      toast.error("Logout failed. Please try again.");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -55,18 +57,23 @@ const ProfileToogle = ({ userData }: { userData: UserProps }) => {
               </a>
             )}
             <div className="bg-red-100 rounded-lg py-2 text-sm">
-              {isLoading ? (
-                <SyncLoader
-                  size={8}
-                  margin={1}
-                  color="#f87171"
-                  speedMultiplier={0.5}
-                />
-              ) : (
-                <button onClick={logOut} className=" text-red-400">
-                  Logout
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={logOut}
+                disabled={isLoading}
+                aria-busy={isLoading}
+                className="cursor-pointer text-red-400 disabled:cursor-not-allowed">
+                {isLoading ? (
+                  <SyncLoader
+                    size={8}
+                    margin={1}
+                    color="#f87171"
+                    speedMultiplier={0.5}
+                  />
+                ) : (
+                  "Logout"
+                )}
+              </button>
             </div>
           </div>
         </>

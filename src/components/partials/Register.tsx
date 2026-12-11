@@ -3,10 +3,13 @@ import { PiUser } from "react-icons/pi";
 import { TfiEmail } from "react-icons/tfi";
 import Input from "../ui/Input";
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import { api } from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
+import AuthBrandPanel from "./AuthBrandPanel";
+import { SyncLoader } from "react-spinners";
 const RegisterPartial = ({
   classname,
 }: {
@@ -20,120 +23,120 @@ const RegisterPartial = ({
   });
 
   const navigate = useNavigate();
-  const [isLoading, setIsloading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const { isAuthenticated } = useAuthStore();
 
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/");
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, navigate]);
 
-  const handleChange = (e: any) => {
-    setUseForm({ ...useForm, [e.target.name]: e.target.value });
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setUseForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleRegister = async (e:React.FormEvent) => {
+  const handleRegister = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (useForm.password !== useForm.confirmPassword) {
+      toast.warning("Passwords do not match");
+      return;
+    }
+
     try {
-      setIsloading(true)
+      setIsLoading(true);
       const res = await api.post("/users", useForm);
       toast.success(res.data.msg, {
-        onClose : () => navigate("/auth/login")
+        onClose: () => navigate("/auth/login"),
       });
-      setIsloading(false)
     } catch (error: any) {
       toast.warning(error.response?.data?.msg || "Internal Server Error");
-      setIsloading(false)
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <>
-      <div className={classname}>
-        <div className="w-[50%] hidden md:inline h-screen overflow-hidden">
-          <img
-            className="bg-cover w-full h-full"
-            src="/background/sosmed-banner.jpg"
-            alt=""
-          />
-        </div>
-
-        <div className="flex justify-center md:w-[50%] bg-white px-5 h-screen w-full items-center">
-          <form onSubmit={handleRegister} className=" w-[591px] mt-9 flex flex-col md:gap-[41px] gap-5">
-            <div className="flex flex-col 2xl:gap-[40px] gap-[40px]">
-              <div className="flex flex-col gap-[11px]">
-                <h1 className="2xl:text-[37px] text-2xl md:text-[24px] font-semibold">
-                  Register to your Account
-                </h1>
-                <p className="2xl:text-[18px] text-[15px] font-medium">
-                  Welcome!, Select method to register
-                </p>
-              </div>
-
-              <div className="flex flex-col 2xl:gap-[23px] gap-4">
-                <Input
-                  placeholder="Username"
-                  type="text"
-                  name="username"
-                  onchange={handleChange}
-                  value={useForm.username}>
-                  <PiUser size={22} color="#BEBEBE" />
-                </Input>
-                <Input
-                  placeholder="Email Address"
-                  type="email"
-                  name="email"
-                  onchange={handleChange}
-                  value={useForm.email}>
-                  <TfiEmail size={22} color="#BEBEBE" />
-                </Input>
-                <Input
-                  placeholder="Password"
-                  type="password"
-                  name="password"
-                  onchange={handleChange}
-                  value={useForm.password}>
-                  <IoKeyOutline size={22} color="#BEBEBE" />
-                </Input>
-                <Input
-                  placeholder="Confirm Password"
-                  type="password"
-                  name="confirmPassword"
-                  onchange={handleChange}
-                  value={useForm.confirmPassword}>
-                  <IoKeyOutline size={22} color="#BEBEBE" />
-                </Input>
-              </div>
+    <div className={`${classname} min-h-screen w-full bg-white`}>
+      <AuthBrandPanel />
+      <main className="flex min-h-screen w-full items-center justify-center px-5 py-8 md:w-1/2 md:px-10 lg:px-16">
+        <form
+          onSubmit={handleRegister}
+          className="flex w-full max-w-[480px] flex-col gap-6 md:gap-8">
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-3xl font-semibold tracking-tight text-[#101828] md:text-[37px]">
+                Create your account
+              </h1>
+              <p className="text-base text-[#667085] md:text-lg">
+                Join Velonexa and share what matters to you.
+              </p>
             </div>
 
+            <div className="flex flex-col gap-3 md:gap-4">
+              <Input
+                placeholder="Username"
+                type="text"
+                name="username"
+                onchange={handleChange}
+                value={useForm.username}>
+                <PiUser size={22} color="#98A2B3" />
+              </Input>
+              <Input
+                placeholder="Email address"
+                type="email"
+                name="email"
+                onchange={handleChange}
+                value={useForm.email}>
+                <TfiEmail size={22} color="#98A2B3" />
+              </Input>
+              <Input
+                placeholder="Password"
+                type="password"
+                name="password"
+                onchange={handleChange}
+                value={useForm.password}>
+                <IoKeyOutline size={22} color="#98A2B3" />
+              </Input>
+              <Input
+                placeholder="Confirm password"
+                type="password"
+                name="confirmPassword"
+                onchange={handleChange}
+                value={useForm.confirmPassword}>
+                <IoKeyOutline size={22} color="#98A2B3" />
+              </Input>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            aria-busy={isLoading}
+            className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3971FF] px-4 text-lg font-semibold text-white shadow-sm transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF] disabled:cursor-not-allowed disabled:opacity-60 md:h-16 md:text-xl">
+            {isLoading ? (
+              <>
+                <SyncLoader size={7} margin={1} color="#fff" speedMultiplier={0.6} />
+                <span>Creating account...</span>
+              </>
+            ) : (
+              "Create account"
+            )}
+          </button>
+
+          <p className="text-center text-sm text-[#667085] md:text-base">
+            Already have an account?{" "}
             <button
-              type="submit"
-              disabled={isLoading}
-              className={`${isLoading ? "bg-[#a6bfff]" : "bg-gradient-to-b from-[#3971FF] to-[#184dd3] hover:bg-gradient-to-t"} p-[10px] text-white rounded-xl w-full h-[68px] md:text-[25px] text-xl font-medium cursor-pointer border-1 border-blue-500 flex justify-center items-center text`}>
-              {isLoading ? (
-                <>
-                <img className='w-8 h-8 animate-ping absolute' src="/logo/logo-velonexa.png" alt="" />
-                <img className='w-8 h-8' src="/logo/logo-velonexa.png" alt="" />
-                </>
-              ) : (
-                "Register"
-              )}
+              type="button"
+              onClick={() => navigate("/auth/login")}
+              className="cursor-pointer font-semibold text-[#2860e8] hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-[#3971FF]">
+              Sign in
             </button>
-            <p className="text-center md:text-[15px] text-sm 2xl:text-lg">
-              have account?{" "}
-              <span
-                onClick={()=>navigate("/auth/login")}
-                className="text-[#3971FF] cursor-pointer">
-                {" "}
-                Log in
-              </span>
-            </p>
-            <ToastContainer />
-          </form>
-        </div>
-      </div>
-    </>
+          </p>
+        </form>
+      </main>
+      <ToastContainer />
+    </div>
   );
 };
 

@@ -41,13 +41,14 @@ const PostingOverviewCurent = ({
 
   useEffect(() => {
     const fetchComment = async () => {
+      setIsLoading(true);
       try {
-        setIsLoading(true)
         const res = await getComment(feedId);
         setComments(res.data);
-        setIsLoading(false)
       } catch (error: any) {
         console.log(error.msg);
+      } finally {
+        setIsLoading(false);
       }
     };
     fetchComment();
@@ -59,13 +60,13 @@ const PostingOverviewCurent = ({
 
   const handleCreateComment = async (e: any) => {
     e.preventDefault();
+    if (!commentForm.content.trim()) return;
+    setIsLoadingSendComment(true);
     try {
-      setIsLoadingSendComment(true)
       setCommentForm({ content: "" });
       await createComment(feedId, commentForm.content);
       const res = await getComment(feedId);
       setComments(res.data);
-      setIsLoadingSendComment(false)
       createNotification({
         target_id: user_id,
         type: "comment",
@@ -73,6 +74,8 @@ const PostingOverviewCurent = ({
       });
     } catch (error) {
       console.error("Failed to post comment", error);
+    } finally {
+      setIsLoadingSendComment(false);
     }
   };
 
@@ -80,7 +83,7 @@ const PostingOverviewCurent = ({
     <>
       <div className="justify-center fixed inset-0 z-10 flex items-center w-full h-full">
         <div
-          className="bg-black/20 backdrop-blur-xs fixed inset-0 z-10"
+          className="fixed inset-0 z-10 cursor-pointer bg-black/20 backdrop-blur-xs"
           onClick={handlePostingOverview}></div>
 
         <AnimatePresence>

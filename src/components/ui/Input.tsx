@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ChangeEventHandler, ReactNode } from "react";
 import { IoEyeOutline } from "react-icons/io5";
 import { IoEyeOffOutline } from "react-icons/io5";
 const Input = ({
@@ -12,9 +13,9 @@ const Input = ({
   placeholder: string;
   name: string;
   value: string;
-  type: any;
-  onchange: any
-  children: React.ReactNode;
+  type: string;
+  onchange: ChangeEventHandler<HTMLInputElement>;
+  children: ReactNode;
 }) => {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -26,23 +27,30 @@ const Input = ({
   const inputType = isPassword && isVisible ? "text" : type;
 
   return (
-    <div className="border border-[#DEDDDD] rounded-lg h-[68px] px-[31px] flex items-center gap-[13px]">
+    <div className="flex h-[60px] items-center gap-3 rounded-xl border border-[#D0D5DD] px-4 transition focus-within:border-[#3971FF] focus-within:ring-4 focus-within:ring-blue-100 md:h-[64px] md:px-5">
       {children}
       <input
-        className="h-full w-full focus:outline-0 text-[17px] md:text-[21px] font-normal placeholder:text-[#BEBEBE]"
+        className="h-full min-w-0 w-full text-base font-normal text-[#101828] outline-none placeholder:text-[#98A2B3] md:text-lg"
         placeholder={placeholder}
         type={inputType}
         name={name}
         value={value}
         onChange={onchange}
+        aria-label={placeholder}
         required
       />
       {isPassword && (
-        isVisible ? (
-          <IoEyeOutline onClick={handleIsVisible} size={22} color="#BEBEBE" className="cursor-pointer" />
-        ) : (
-          <IoEyeOffOutline onClick={handleIsVisible} size={22} color="#BEBEBE" className="cursor-pointer" />
-        )
+        <button
+          type="button"
+          onClick={handleIsVisible}
+          aria-label={isVisible ? "Hide password" : "Show password"}
+          className="shrink-0 cursor-pointer rounded p-1 text-[#667085] hover:text-[#344054] focus-visible:outline-2 focus-visible:outline-[#3971FF]">
+          {isVisible ? (
+            <IoEyeOutline size={22} aria-hidden="true" />
+          ) : (
+            <IoEyeOffOutline size={22} aria-hidden="true" />
+          )}
+        </button>
       )}
     </div>
   );

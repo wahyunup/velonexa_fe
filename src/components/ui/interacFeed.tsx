@@ -36,15 +36,20 @@ const InteracFeed = ({
   useEffect(() => {
     setIsLoadingBookmark(true)
     const getBookmarkStatus = async () => {
-      const res = await getBookmark(user_id);
-      const saved = res.bookmark.some(
-        (b: any) =>
-          b.isSaved && b.feed_id === feedId && b.actor_id === user?.id
-      );
-      setIsBookmark(saved);
-      setIsLoadingBookmark(false)
+      try {
+        const res = await getBookmark(user_id);
+        const saved = res.bookmark.some(
+          (b: any) =>
+            b.isSaved && b.feed_id === feedId && b.actor_id === user?.id
+        );
+        setIsBookmark(saved);
+      } catch (error) {
+        console.error("Failed to load bookmark status:", error);
+      } finally {
+        setIsLoadingBookmark(false);
+      }
     };
-    getBookmarkStatus();
+    void getBookmarkStatus();
   }, [feedId, user_id]);
 
   useEffect(() => {
@@ -83,24 +88,41 @@ const InteracFeed = ({
   };
 
   const handleIsSave = async () => {
+    if (isLoadingBookmark) return;
     setIsLoadingBookmark(true);
-    const res = await createBookmark(feedId);
-    setIsBookmark(res.isSaved);
-    setIsLoadingBookmark(false);
+    try {
+      const res = await createBookmark(feedId);
+      setIsBookmark(res.isSaved);
+    } catch (error) {
+      console.error("Failed to save feed:", error);
+    } finally {
+      setIsLoadingBookmark(false);
+    }
   };
 
   const handleUnSave = async () => {
+    if (isLoadingBookmark) return;
     setIsLoadingBookmark(true);
-    const res = await createBookmark(feedId);
-    setIsBookmark(res.isSaved);
-    setIsLoadingBookmark(false);
+    try {
+      const res = await createBookmark(feedId);
+      setIsBookmark(res.isSaved);
+    } catch (error) {
+      console.error("Failed to remove saved feed:", error);
+    } finally {
+      setIsLoadingBookmark(false);
+    }
   };
 
   return (
     <div className="flex flex-col gap-[9px]">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-5">
-          <button onClick={fetchLike} className="cursor-pointer">
+          <button
+            type="button"
+            onClick={fetchLike}
+            className="cursor-pointer disabled:cursor-not-allowed"
+            disabled={isLoading}
+            aria-busy={isLoading}>
             {likeStatus ? (
               isLoading ? (
                 <SyncLoader
@@ -142,7 +164,12 @@ const InteracFeed = ({
           <BsShare className="hidden lg:inline" size={25} />
           <BsShare className="inline lg:hidden" size={24} />
         </div>
-        <button className="cursor-pointer">
+        <button
+          type="button"
+          onClick={isBookmark ? handleUnSave : handleIsSave}
+          className="cursor-pointer disabled:cursor-not-allowed"
+          disabled={isLoadingBookmark}
+          aria-busy={isLoadingBookmark}>
           {isBookmark ? (
             isLoadingBookmark ? (
               <SyncLoader
@@ -155,13 +182,11 @@ const InteracFeed = ({
               <>
                 <IoBookmark
                   className="hidden lg:inline"
-                  onClick={handleUnSave}
                   size={34}
                   color="orange"
                 />
                 <IoBookmark
                   className="inline lg:hidden"
-                  onClick={handleUnSave}
                   size={30}
                   color="orange"
                 />
@@ -178,12 +203,10 @@ const InteracFeed = ({
             <>
               <IoBookmarkOutline
                 className="hidden lg:inline"
-                onClick={handleIsSave}
                 size={34}
               />
               <IoBookmarkOutline
                 className="inline lg:hidden"
-                onClick={handleIsSave}
                 size={30}
               />
             </>

@@ -6,11 +6,11 @@ import { Follow, unfollow } from "../../services/followApi";
 import { createNotification } from "../../services/NotifApi";
 import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
 import { RiUserSettingsLine } from "react-icons/ri";
-import { AnimatePresence, motion } from "framer-motion";
 import NewChatModal from "../modal/NewChat";
 import { createNewChat } from "../../services/ChatApi";
 import { toast } from "react-toastify";
 import { useAuthStore } from "../../store/authStore";
+import { SyncLoader } from "react-spinners";
 
 const UserDetailHeader = ({
   getStatus,
@@ -28,10 +28,10 @@ const UserDetailHeader = ({
   fetchFollowing,
 }: UserDetailHeaderProps) => {
   const route = useNavigate();
-  const [hover, setHover] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [chatValue, setChatValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingFollow, setIsLoadingFollow] = useState(false);
   // const navigate = useNavigate();
 
   // Ambil email dari store — tidak perlu fetch token lagi
@@ -39,6 +39,8 @@ const UserDetailHeader = ({
   const currentUserEmail = authUser?.email ?? "";
 
   const handleIsFollow = async () => {
+    if (isLoadingFollow) return;
+    setIsLoadingFollow(true);
     try {
       const res = await Follow(userId);
       setIsFollow(res.follow.isFollow);
@@ -51,130 +53,146 @@ const UserDetailHeader = ({
       fetchFollowing?.();
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoadingFollow(false);
     }
   };
 
   const handleUnfollow = async () => {
-    const res = await unfollow(userId);
-    setIsFollow(res.unfollow.isFollow);
-    getStatus();
-    fetchFollowing?.();
+    if (isLoadingFollow) return;
+    setIsLoadingFollow(true);
+    try {
+      const res = await unfollow(userId);
+      setIsFollow(res.unfollow.isFollow);
+      getStatus();
+      fetchFollowing?.();
+    } catch (error) {
+      console.error("Failed to unfollow user:", error);
+    } finally {
+      setIsLoadingFollow(false);
+    }
   };
 
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const res = await createNewChat(chatValue, userId);
-    setChatValue("");
-    setIsLoading(false);
-    toast.success("send message success");
-    setIsOpen(false);
-    return res;
+    try {
+      const res = await createNewChat(chatValue, userId);
+      setChatValue("");
+      toast.success("send message success");
+      setIsOpen(false);
+      return res;
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      toast.error("Failed to send message. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  let actionButton;
-  
-
-  if (currentUserEmail !== email) {
-    actionButton = isFollow ? (
-      <div className="flex gap-3 items-center ">
-        <button
-          onClick={handleUnfollow}
-          className="cursor-pointer h-fit md:text-[14px] text-[12px] font-medium p-[10px] text-[#3971FF] hover:outline  hover:outline-[#3971FF] outline outline-[#d0deff] bg-[#dde7ff] rounded-xl transition-all duration-300">
-          unfollow
-        </button>
-        <button
-          onClick={() => setIsOpen(true)}
-          onMouseEnter={() => setHover("message")}
-          onMouseLeave={() => setHover("")}
-          className="cursor-pointer h-fit p-[10px] text-[#3971FF] outline hover:outline-[#3971FF] bg-[#dde7ff] rounded-xl flex items-center gap-1 text-[14px] transition-all duration-300 outline-[#d0deff]">
-          <IoChatbubbleEllipsesOutline size={window.screen.width <= 390 ? 20 : 25} />
-          <AnimatePresence mode="wait">
-            {hover === "message" && (
-              <motion.span
-                key={"message"}
-                initial={{ x: -10, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -10, opacity: 0 }}
-                transition={{ duration: 0.2, ease: "easeInOut" }}>
-                {hover}
-              </motion.span>
+  const actionButton =
+    currentUserEmail !== email ? (
+      isFollow ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleUnfollow}
+            disabled={isLoadingFollow}
+            aria-busy={isLoadingFollow}
+            className="cursor-pointer rounded-xl border border-[#DDE7FF] bg-[#F5F8FF] px-4 py-2.5 text-sm font-semibold text-[#3971FF] transition-colors hover:bg-[#EFF4FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF] disabled:cursor-not-allowed disabled:opacity-60">
+            {isLoadingFollow ? (
+              <SyncLoader size={5} margin={1} color="#3971FF" />
+            ) : (
+              "Unfollow"
             )}
-          </AnimatePresence>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#3971FF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#245de5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF]">
+            <IoChatbubbleEllipsesOutline size={18} aria-hidden="true" />
+            Message
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleIsFollow}
+          disabled={isLoadingFollow}
+          aria-busy={isLoadingFollow}
+          className="cursor-pointer rounded-xl bg-[#3971FF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#245de5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF] disabled:cursor-not-allowed disabled:opacity-60">
+          {isLoadingFollow ? (
+            <SyncLoader size={5} margin={1} color="#fff" />
+          ) : (
+            "Follow"
+          )}
         </button>
-      </div>
+      )
     ) : (
       <button
-        onClick={handleIsFollow}
-        className="cursor-pointer h-fit md:text-[14px] text-[12px] font-medium  p-[10px] text-white bg-[#3971FF] rounded-xl transition-all duration-300">
-        follow
-      </button>
-    );
-  } else {
-    actionButton = (
-      <button
+        type="button"
         onClick={() => route("/setting/profile")}
-        onMouseEnter={() => setHover("Edit profile")}
-        onMouseLeave={() => setHover("")}
-        className="cursor-pointer text-[14px] h-fit font-medium p-[10px] text-[#3971FF] hover:outline hover:outline-[#3971FF] bg-[#ebf1ff] rounded-xl flex items-center gap-2">
-        <RiUserSettingsLine size={window.screen.width === 390 ? 20 : 25} />
-        <AnimatePresence mode="wait">
-          {hover === "Edit profile" && (
-            <motion.span
-              key={"edit"}
-              initial={{ x: -10, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -10, opacity: 0 }}
-              transition={{ duration: 0.2, ease: "easeInOut" }}>
-              {hover}
-            </motion.span>
-          )}
-        </AnimatePresence>
+        className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DDE7FF] bg-[#F5F8FF] px-4 py-2.5 text-sm font-semibold text-[#3971FF] transition-colors hover:bg-[#EFF4FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF]">
+        <RiUserSettingsLine size={18} aria-hidden="true" />
+        Edit profile
       </button>
     );
-  }
 
   return (
     <>
-      <div className="sticky top-0 bg-[#FCFCFC]">
-        <div className="flex flex-col md:flex-row items-start md:gap-[37px] gap-5 md:pt-20 pt-8 px-10 ">
-          <div className="flex flex-col  h-fit items-center gap-[18px]">
-            <div className="md:w-[131px] md:h-[131px] w-[80px] h-[80px] rounded-full overflow-hidden">
-              <img className="object-cover w-full h-full" src={image} alt="" />
-            </div>
-          </div>
+      <section className="rounded-2xl border border-[#E4ECFC] bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+          <img
+            className="h-20 w-20 shrink-0 rounded-full border-2 border-[#DDE7FF] object-cover sm:h-24 sm:w-24"
+            src={image || "/logo/logo-velonexa.png"}
+            alt={`${displayname || username} profile`}
+          />
 
-          <div className="flex gap-[20px] flex-col ">
-            <div className="flex gap-4 items-center">
-              <div className="flex gap-[2px] flex-col">
-                <h1 className="md:text-[24px] font-medium flex items-center gap-1">
-                  {displayname}
-                  <MdVerified className=" right-0 bottom-10" color="#3971FF" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h1 className="flex min-w-0 items-center gap-1.5 text-xl font-semibold text-[#101828] sm:text-2xl">
+                  <span className="truncate">{displayname || username}</span>
+                  <MdVerified
+                    className="shrink-0 text-[#3971FF]"
+                    size={20}
+                    aria-hidden="true"
+                  />
                 </h1>
-                <span className="md:text-[16px] text-sm text-[#A5A5A5]">
+                <p className="mt-1 truncate text-sm text-[#667085]">
                   @{username}
-                </span>
+                </p>
               </div>
-              {actionButton}
+              <div className="shrink-0">{actionButton}</div>
             </div>
 
-            <div className="flex md:gap-[50px] gap-5">
-              <span className="md:text-[19px]">{postCount} post</span>
-              <span className="md:text-[19px]">{followerCount} followers</span>
-              <span className="md:text-[19px]">{followingCount} following</span>
+            <div className="mt-4 grid max-w-lg grid-cols-3 divide-x divide-[#E4ECFC] border-y border-[#E4ECFC] py-3">
+              <div className="px-2 text-center first:pl-0">
+                <p className="text-sm font-semibold text-[#101828]">
+                  {postCount}
+                </p>
+                <p className="mt-0.5 text-xs text-[#667085]">Posts</p>
+              </div>
+              <div className="px-2 text-center">
+                <p className="text-sm font-semibold text-[#101828]">
+                  {followerCount}
+                </p>
+                <p className="mt-0.5 text-xs text-[#667085]">Followers</p>
+              </div>
+              <div className="px-2 text-center last:pr-0">
+                <p className="text-sm font-semibold text-[#101828]">
+                  {followingCount}
+                </p>
+                <p className="mt-0.5 text-xs text-[#667085]">Following</p>
+              </div>
             </div>
 
-            <div className=" md:w-[500px] w-[400px]">
-              <p className="text-[14px] text-justify">
-                {!bio
-                  ? `"hello velonexa im ${username} aka ${displayname} 🤠"`
-                  : bio}
-              </p>
-            </div>
+            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[#475569]">
+              {bio || "No bio added yet."}
+            </p>
           </div>
         </div>
-        <div className="bg-[#ECECEC] h-[1px] w-full mt-[48px]"></div>
-      </div>
+      </section>
 
       {isOpen && (
         <NewChatModal

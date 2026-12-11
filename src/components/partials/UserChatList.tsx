@@ -5,33 +5,40 @@ const UserChatList = ({
   username,
   lastMessage,
   onclick,
-}: userChatListProps) => {
+  isActive = false,
+}: userChatListProps & { isActive?: boolean }) => {
   return (
-    <>
-      <div
-        onClick={onclick}
-        className="flex px-[20px] py-[15px] bg-gray-50 rounded-2xl w-full h-[90px] justify-between items-center cursor-pointer">
-        <div className="flex gap-[10px] items-center">
-          <div className="w-[54px] h-[54px] rounded-full overflow-hidden">
-            <img
-              className="object-cover w-full h-full"
-              src={`${image}`}
-              alt=""
-            />
-          </div>
-          <div className="w-[240px] flex flex-col justify-center">
-            <div className="">
-              <span className="text-[#101010] text-sm">{username}</span>
-              <p className="text-[#8F8F8F] text-xs wrap-break-word h-[20px] overflow-hidden">
-                {lastMessage}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <span className="w-[9px] h-[9px] bg-[#3971FF] rounded-full"></span>
+    <button
+      type="button"
+      onClick={onclick}
+      aria-pressed={isActive}
+      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors md:px-4 ${
+        isActive ? "bg-blue-50" : "hover:bg-gray-50"
+      }`}>
+      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-gray-100">
+        <img
+          className="h-full w-full object-cover"
+          src={image || "/logo/logo-velonexa.png"}
+          alt=""
+        />
       </div>
-    </>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm font-semibold text-[#101828]">
+            {username}
+          </span>
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isActive ? "bg-[#3971FF]" : "bg-transparent"
+            }`}
+          />
+        </div>
+        <p className="mt-1 truncate text-xs text-[#667085]">
+          {lastMessage || "Start a conversation"}
+        </p>
+      </div>
+    </button>
   );
 };
 

@@ -6,6 +6,7 @@ import {
   getCommentLikeStatus,
 } from "../../services/comentApi";
 import { createNotification } from "../../services/NotifApi";
+import { SyncLoader } from "react-spinners";
 
 const CommentList = ({
   user_id,
@@ -17,9 +18,12 @@ const CommentList = ({
   image
 }: CommentListProps) => {
   const [isLikeComment, setIsLikeComment] = useState(false);
+  const [isLoadingLike, setIsLoadingLike] = useState(false);
   
 
   const handleLikeComment = async () => {
+    if (isLoadingLike) return;
+    setIsLoadingLike(true);
     try {
       await createCommentLike(feedId, commentId);
       setIsLikeComment((prev) => !prev);
@@ -30,6 +34,8 @@ const CommentList = ({
       })
     } catch (error) {
       console.error("Gagal like/unlike:", error);
+    } finally {
+      setIsLoadingLike(false);
     }
   };
 
@@ -69,12 +75,30 @@ const CommentList = ({
             </p>
 
             {!isLikeComment ? (
-              <button className="cursor-pointer" onClick={handleLikeComment}>
-                <GoHeart size={13.36} />
+              <button
+                type="button"
+                className="cursor-pointer disabled:cursor-not-allowed"
+                onClick={handleLikeComment}
+                disabled={isLoadingLike}
+                aria-busy={isLoadingLike}>
+                {isLoadingLike ? (
+                  <SyncLoader size={5} margin={1} color="#3971FF" />
+                ) : (
+                  <GoHeart size={13.36} />
+                )}
               </button>
             ) : (
-              <button className="cursor-pointer" onClick={handleLikeComment}>
-                <GoHeartFill size={13.36} color="red" />
+              <button
+                type="button"
+                className="cursor-pointer disabled:cursor-not-allowed"
+                onClick={handleLikeComment}
+                disabled={isLoadingLike}
+                aria-busy={isLoadingLike}>
+                {isLoadingLike ? (
+                  <SyncLoader size={5} margin={1} color="#3971FF" />
+                ) : (
+                  <GoHeartFill size={13.36} color="red" />
+                )}
               </button>
             )}
           </div>

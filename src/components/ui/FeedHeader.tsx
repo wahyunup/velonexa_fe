@@ -42,14 +42,21 @@ const Feedheader = ({
   };
 
   const handleDeleteFeed = async () => {
+    if (isLoading) return;
     setIsLoading(true);
-    const deleted = await deleteFeed(feed_id);
-    setIsLoading(false);
-    setIsOpen(false);
-    setIsOpenModalDelete(false);
-    toast.success(deleted.msg, {
-      onClose: () => location.reload(),
-    });
+    try {
+      const deleted = await deleteFeed(feed_id);
+      setIsOpen(false);
+      setIsOpenModalDelete(false);
+      toast.success(deleted.msg, {
+        onClose: () => location.reload(),
+      });
+    } catch (error) {
+      console.error("Failed to delete feed:", error);
+      toast.error("Failed to delete post. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -155,6 +162,7 @@ const Feedheader = ({
               />
             )
           }
+          isLoading={isLoading}
           handleFalse={() => {
             (setIsOpenModalDelete(false), setIsOpen(false));
           }}

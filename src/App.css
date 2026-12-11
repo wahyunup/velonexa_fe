@@ -4,9 +4,29 @@
   --breakpoint-12inch : 1279
 }
 
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c4 transparent;
+}
+
+:root::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+:root::-webkit-scrollbar-thumb {
+  background-color: #c4c4c4;
+  border-radius: 9999px;
+}
+
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c4 transparent;
+}
 
 .thin-scrollbar::-webkit-scrollbar {
-  width: 2px;
+  width: 3px;
+  height: 3px;
 }
 
 .stable-scrollbar {

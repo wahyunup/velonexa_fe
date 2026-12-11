@@ -12,6 +12,8 @@ export interface SidebarNavProps {
   icon: ReactNode;
   isRead?: boolean;
   classname?:string;
+  ariaLabel?: string;
+  buttonClassname?: string;
 }
 
 export interface FeedheaderProps {

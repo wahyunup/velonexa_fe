@@ -6,14 +6,14 @@ import UserDetailFeed from "../../components/partials/UserDetailFeed";
 import { useNavigate, useParams } from "react-router-dom";
 import type { GetFeedProps } from "../../components/ui";
 import PostingOverview from "../../components/partials/PostingOverview";
+import UserDetailTabs from "../../components/partials/UserDetailTabs";
+import UserDetailEmptyState from "../../components/partials/UserDetailEmptyState";
 import {
   getFollowers,
   getFollowersUser,
 } from "../../services/followApi";
 import UserDetailSkeleton from "../../skeleton/CurrentUserDetails/UserDetailSkeleton";
 import { getBookmark } from "../../services/bookmarkApi";
-import { BsBookmarkCheck, BsBookmarkCheckFill } from "react-icons/bs";
-import { IoImage, IoImageOutline } from "react-icons/io5";
 import { IoLockClosedOutline } from "react-icons/io5";
 import { GoBookmarkSlash } from "react-icons/go";
 import { CiImageOff } from "react-icons/ci";
@@ -41,7 +41,7 @@ const UserDetail = () => {
   const [selectedFeed, setSelectedFeed] = useState<GetFeedProps | null>(null);
   const [postingOverview, setPostingOverview] = useState(false);
   const [isFollow, setIsFollow] = useState(false);
-  const [isActive, setIsActive] = useState("post");
+  const [isActive, setIsActive] = useState<"post" | "saved">("post");
   const navigate = useNavigate();
 
   const { id } = useParams();
@@ -118,165 +118,103 @@ const UserDetail = () => {
   }, [user.id]);
 
   return (
-    <>
-      <AppLayout
-        classname={`${!loading ? "justify-between" : ""}`}>
-        {!loading ? (
-          <>
-            {/* <FaSpinner size={23} className="animate-spin" /> */}
-            <UserDetailSkeleton />
-          </>
-        ) : (
-          <>
-            <div className=" w-full flex justify-center overflow-x-hidden">
-              <div className="md:w-[1000px] h-svh w-[460px] px-10">
-                <UserDetailHeader
-                  fetchFollowing={fetchFollow}
-                  getStatus={getStatus}
-                  isFollow={isFollow}
-                  setIsFollow={setIsFollow}
-                  userId={user.id}
-                  image={user.image}
-                  email={user.email}
-                  bio={user.bio}
-                  displayname={user.displayname}
-                  postCount={feed.length}
-                  username={user.username}
-                  followerCount={followers.length}
-                  followingCount={following.length}
+    <AppLayout classname={!loading ? "justify-between" : ""}>
+      {!loading ? (
+        <UserDetailSkeleton />
+      ) : (
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+            <UserDetailHeader
+              fetchFollowing={fetchFollow}
+              getStatus={getStatus}
+              isFollow={isFollow}
+              setIsFollow={setIsFollow}
+              userId={user.id}
+              image={user.image}
+              email={user.email}
+              bio={user.bio}
+              displayname={user.displayname}
+              postCount={feed.length}
+              username={user.username}
+              followerCount={followers.length}
+              followingCount={following.length}
+            />
+
+            <UserDetailTabs activeTab={isActive} onChange={setIsActive} />
+
+            <div className="mt-5 grid grid-cols-3 gap-1.5 sm:gap-3">
+              {isActive === "post" ? (
+                feed.length > 0 ? (
+                  feed.map((item: GetFeedProps) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={`View post by @${user.username}`}
+                      className="group aspect-square cursor-pointer overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF]"
+                      onClick={() => handleSelectedFeed(item)}>
+                      <UserDetailFeed image={item.image} />
+                    </button>
+                  ))
+                ) : (
+                  <UserDetailEmptyState
+                    icon={<CiImageOff size={28} aria-hidden="true" />}
+                    title="No posts yet"
+                    description={`@${user.username} hasn't shared any posts yet.`}
+                  />
+                )
+              ) : bookmark.length > 0 ? (
+                user.id === authUser?.id ? (
+                  bookmark.map((item: GetFeedProps) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={`View saved post by @${user.username}`}
+                      className="group aspect-square cursor-pointer overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3971FF]"
+                      onClick={() => handleSelectedFeed(item.feed)}>
+                      <UserDetailFeed image={item.feed.image} />
+                    </button>
+                  ))
+                ) : (
+                  <UserDetailEmptyState
+                    icon={<IoLockClosedOutline size={28} aria-hidden="true" />}
+                    title="Saved posts are private"
+                    description={`Saved posts from @${user.username} are hidden.`}
+                  />
+                )
+              ) : (
+                <UserDetailEmptyState
+                  icon={<GoBookmarkSlash size={28} aria-hidden="true" />}
+                  title="No saved posts yet"
+                  description="Save posts to find them here later."
                 />
-                <div className="flex p-[10px] justify-center gap-10 mt-[12px]">
-                  <button
-                    onClick={() => setIsActive("post")}
-                    className={`cursor-pointer flex gap-2 items-center ${
-                      isActive === "post" ? "text-[#3971FF]" : "text-gray-400"
-                    } `}>
-                    {isActive === "post" ? (
-                      <IoImage size={25} />
-                    ) : (
-                      <IoImageOutline size={25} />
-                    )}
-                    <span className="text-lg font-medium">Post</span>
-                  </button>
-                  <button
-                    onClick={() => setIsActive("saved")}
-                    className={`cursor-pointer flex gap-2 items-center ${
-                      isActive === "saved" ? "text-[#3971FF]" : "text-gray-400"
-                    } `}>
-                    {isActive === "saved" ? (
-                      <BsBookmarkCheckFill size={25} />
-                    ) : (
-                      <BsBookmarkCheck size={25} />
-                    )}
-                    <span className="text-lg">Saved</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-3 md:h-fit gap-3 mt-[63px] mb-[20px] md:px-[150px] 2xl:px-[0px]">
-                  {isActive === "post" ? (
-                    <>
-                      {
-                      feed.length > 0 ? (
-
-                        feed.map((f: GetFeedProps) => (
-                          <div
-                          key={f.id}
-                          className=" aspect-square overflow-hidden cursor-pointer"
-                          onClick={() => handleSelectedFeed(f)}>
-                          <UserDetailFeed image={f.image} />
-                        </div>
-                      ))
-                    ) : (
-                    <>
-                    <div></div>
-                          <div className="flex flex-col items-center gap-5">
-                            <CiImageOff size={40}/>
-                            <h1 className="text-[21px] font-medium text-center ">No feed Posts Yet</h1>
-                            <p className=" text-center text-[16px]">
-                             Create posts to easily find them again later.
-                            </p>
-                          </div>
-                          <div></div>
-                    </>
-                    )
-                      
-                      }
-                    </>
-                  ) : isActive === "saved" ? (
-                    <>
-                      {bookmark.length > 0 ? (
-                        user.id === authUser?.id ? (
-                          bookmark.map((b: GetFeedProps) => (
-                            <div
-                              key={b.id}
-                              className=" aspect-square overflow-hidden cursor-pointer"
-                              onClick={() => handleSelectedFeed(b.feed)}>
-                              <UserDetailFeed image={b.feed.image} />
-                            </div>
-                          ))
-                        ) : (
-                          <>
-                            <div></div>
-                            <div className="flex flex-col items-center gap-5 h-[500px]">
-                              <IoLockClosedOutline size={40} />
-                              <h1 className="text-[21px] font-medium text-center ">
-                                This user's feed bookmark are private
-                              </h1>
-                              <p className=" text-center text-[16px]">
-                                Feed bookmark by{" "}
-                                <span className="text-[#3971FF]">
-                                  {user.username}
-                                </span>{" "}
-                                are currently hidden
-                              </p>
-                            </div>
-                            <div></div>
-                          </>
-                        )
-                      ) : (
-                        <>
-                          <div></div>
-                          <div className="flex flex-col items-center gap-5">
-                            <GoBookmarkSlash size={40}/>
-                            <h1 className="text-[21px] font-medium text-center ">No Saved Posts Yet</h1>
-                            <p className=" text-center text-[16px]">
-                            Save posts to easily find them again later.
-                            </p>
-                          </div>
-                          <div></div>
-                        </>
-                      )}
-                    </>
-                  ) : null}
-                </div>
-              </div>
+              )}
             </div>
+          </div>
 
-            {postingOverview && selectedFeed && (
-              <PostingOverview
-                handlingReport={() => selectedFeed.id}
-                profileImage={
-                  isActive === "saved" ? selectedFeed?.user?.image : user.image
-                }
-                address={selectedFeed.address}
-                createdAt={selectedFeed.createdAt}
-                description={selectedFeed.description}
-                feedId={selectedFeed.id}
-                handlePostingOverview={() => setPostingOverview(false)}
-                image={selectedFeed.image}
-                like_count={selectedFeed.like_count}
-                user_id={selectedFeed.user_id}
-                username={
-                  isActive === "saved"
-                    ? selectedFeed?.user?.username
-                    : user.username
-                }
-              />
-            )}
-          </>
-        )}
-      </AppLayout>
-    </>
+          {postingOverview && selectedFeed && (
+            <PostingOverview
+              handlingReport={() => selectedFeed.id}
+              profileImage={
+                isActive === "saved" ? selectedFeed?.user?.image : user.image
+              }
+              address={selectedFeed.address}
+              createdAt={selectedFeed.createdAt}
+              description={selectedFeed.description}
+              feedId={selectedFeed.id}
+              handlePostingOverview={() => setPostingOverview(false)}
+              image={selectedFeed.image}
+              like_count={selectedFeed.like_count}
+              user_id={selectedFeed.user_id}
+              username={
+                isActive === "saved"
+                  ? selectedFeed?.user?.username
+                  : user.username
+              }
+            />
+          )}
+        </main>
+      )}
+    </AppLayout>
   );
 };
 

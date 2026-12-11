@@ -38,17 +38,13 @@ const FeedComment = ({
 
   const handleCreateComment = async (e: any) => {
     e.preventDefault();
+    if (!commentForm.content.trim()) return;
     setIsLoadingSendComment(true);
     try {
-      if (!commentForm.content.trim()) {
-        setIsLoadingSendComment(false);
-        return;
-      }
       await createComment(feedId, commentForm.content);
       const res = await getComment(feedId);
       setComments(res.data);
       setCommentForm({ content: "" });
-      setIsLoadingSendComment(false);
       createNotification({
         target_id: target_id,
         type: "comment",
@@ -56,6 +52,8 @@ const FeedComment = ({
       });
     } catch (error) {
       console.error("Failed to post comment", error);
+    } finally {
+      setIsLoadingSendComment(false);
     }
   };
 

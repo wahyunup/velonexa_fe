@@ -91,7 +91,7 @@ const PostingOverview = ({
     <>
       <div className="justify-center fixed inset-0 z-10 flex items-center w-full h-full">
         <div
-          className="bg-black/20 backdrop-blur-xs fixed inset-0 z-10"
+          className="fixed inset-0 z-10 cursor-pointer bg-black/20 backdrop-blur-xs"
           onClick={handlePostingOverview}></div>
 
         <AnimatePresence>
@@ -133,7 +133,7 @@ const PostingOverview = ({
                   <div className="flex items-center gap-4 pb-3">
                     <a
                       href={`/userdetail/${user_id}`}
-                      className="w-8 h-8 overflow-hidden rounded-full">
+                      className="h-8 w-8 cursor-pointer overflow-hidden rounded-full">
                       <img
                         src={profileImage}
                         className="w-full h-full object-cover"
@@ -143,7 +143,7 @@ const PostingOverview = ({
                     <div className="flex items-center gap-1">
                       <a
                         href={`/userdetail/${user_id}`}
-                        className="text-sm font-semibold">
+                        className="cursor-pointer text-sm font-semibold">
                         {username}
                       </a>
                       <MdVerified color="#3971FF" />

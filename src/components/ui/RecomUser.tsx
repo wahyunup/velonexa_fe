@@ -4,6 +4,7 @@ import { Follow, getFollowers } from "../../services/followApi";
 import {getUserDetail } from "../../services/userApi";
 import { createNotification } from "../../services/NotifApi";
 import { useNavigate } from "react-router-dom";
+import { SyncLoader } from "react-spinners";
 
 const RecomUser = ({
   id,
@@ -17,6 +18,7 @@ const RecomUser = ({
   image: string;
 }) => {
   const [isFollow, setIsFollow] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
   const [currentUser_id, setCurrentUser_id] = useState(0);
   const navigate = useNavigate();
 
@@ -44,13 +46,21 @@ const RecomUser = ({
   }, [id, currentUser_id]);
 
   const handleFollow = async () => {
-    const res = await Follow(id);
-    setIsFollow(res.follow.isFollow);
-    createNotification({
-      target_id: id,
-      type: "follow",
-      feed_id: null,
-    });
+    if (isFollowing) return;
+    setIsFollowing(true);
+    try {
+      const res = await Follow(id);
+      setIsFollow(res.follow.isFollow);
+      createNotification({
+        target_id: id,
+        type: "follow",
+        feed_id: null,
+      });
+    } catch (error) {
+      console.error("Failed to follow user:", error);
+    } finally {
+      setIsFollowing(false);
+    }
   };
 
   return (
@@ -86,8 +96,14 @@ const RecomUser = ({
           ) : (
             <button
               onClick={handleFollow}
-              className="cursor-pointer font-normal lg:text-xs lg:px-[10px] 2xl:text-[12px] 2xl:px-[16px] 2xl:py-[5px] bg-[#3971FF] text-white rounded-full">
-              Follow
+              disabled={isFollowing}
+              aria-busy={isFollowing}
+              className="cursor-pointer font-normal lg:text-xs lg:px-[10px] 2xl:text-[12px] 2xl:px-[16px] 2xl:py-[5px] bg-[#3971FF] text-white rounded-full disabled:cursor-not-allowed disabled:opacity-70">
+              {isFollowing ? (
+                <SyncLoader size={5} margin={1} color="#fff" />
+              ) : (
+                "Follow"
+              )}
             </button>
           )
         ) : null}

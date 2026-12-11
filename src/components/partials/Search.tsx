@@ -1,5 +1,6 @@
 import { IoIosSearch } from "react-icons/io";
 import { RxCross2 } from "react-icons/rx";
+import type { ChangeEvent } from "react";
 
 const SearchPartial = ({
   setSearch,
@@ -9,31 +10,31 @@ const SearchPartial = ({
   search: string;
 }) => {
   return (
-    <>
-      <div className=" flex flex-col gap-5">
-        <span className="text-[27px] font-medium">search</span>
-        <div className="bg-[#FCFCFC] border flex items-center outline-[#F0F0F0] border-[#F0F0F0] h-[52px] rounded-xl px-[20px]">
+    <div className="flex flex-col gap-5">
+        <h1 className="text-2xl font-medium text-[#101828]">Search</h1>
+        <div className="flex h-[52px] items-center rounded-xl border border-[#F0F0F0] bg-white px-4 outline-[#F0F0F0]">
           <input
-            className="placeholder:italic placeholder:text-[#BDBDBD] w-full  h-full  rounded-xl outline-none"
-            placeholder="Search"
+            className="h-full w-full rounded-xl bg-transparent outline-none placeholder:text-[#BDBDBD]"
+            placeholder="Search usernames"
             type="text"
             value={search}
-            onChange={(e: any) => setSearch(e.target.value)}
+            aria-label="Search users"
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
           />
 
           {search !== "" ? (
-            <RxCross2
-              size={22}
-              color="#BDBDBD"
-              className="cursor-pointer"
-              onClick={() => setSearch("")}
-            />
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#BDBDBD] hover:bg-gray-100"
+              onClick={() => setSearch("")}>
+              <RxCross2 size={22} aria-hidden="true" />
+            </button>
           ) : (
-            <IoIosSearch size={22} color="#BDBDBD" />
+            <IoIosSearch size={22} color="#BDBDBD" aria-hidden="true" />
           )}
         </div>
-      </div>
-    </>
+    </div>
   );
 };
 

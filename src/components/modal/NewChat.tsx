@@ -57,7 +57,9 @@ const NewChatModal = ({
 
               {isLoading ? 
               <button
-              className=" bg-[#3971FF] text-white font-medium w-full h-12 rounded-2xl text-sm">
+              type="button"
+              disabled
+              className="w-full h-12 cursor-not-allowed rounded-2xl bg-[#3971FF] text-sm font-medium text-white">
                 <SyncLoader size={8} margin={1} color="#fff" speedMultiplier={0.5}/>
               </button>
                 : 

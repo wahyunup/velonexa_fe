@@ -6,34 +6,61 @@ import { useNavigate } from "react-router-dom";
 import { searchUsers } from "../../services/userApi";
 import { useAuthStore } from "../../store/authStore";
 
+type SearchUser = {
+  id: number;
+  username: string;
+  image: string | null;
+};
+
 const ListUser = ({
   handleFalse,
 }: {
   handleFalse: () => void;
 }) => {
-  const [hover, setHover] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
   const [search, setSearch] = useState("");
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchUser[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const { user } = useAuthStore();
   const navigate = useNavigate();
 
   // Search dengan debounce — filter dilakukan di backend
   useEffect(() => {
-    if (search.trim() === "") {
+    let isCurrentSearch = true;
+    const query = search.trim();
+
+    if (query === "") {
       setResults([]);
+      setIsSearching(false);
+      setSearchError(false);
       return;
     }
 
     setIsSearching(true);
+    setSearchError(false);
     const timeout = setTimeout(async () => {
-      const data = await searchUsers(search.trim());
-      // Filter out diri sendiri
-      setResults(data.filter((u: any) => u.id !== user?.id));
-      setIsSearching(false);
+      try {
+        const data = await searchUsers(query);
+        if (isCurrentSearch) {
+          setResults(data.filter((u: SearchUser) => u.id !== user?.id));
+        }
+      } catch {
+        if (isCurrentSearch) {
+          setResults([]);
+          setSearchError(true);
+        }
+      } finally {
+        if (isCurrentSearch) {
+          setIsSearching(false);
+        }
+      }
     }, 300);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      isCurrentSearch = false;
+      clearTimeout(timeout);
+    };
   }, [search, user?.id]);
   
   return (
@@ -52,6 +79,7 @@ const ListUser = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search users"
             placeholder="Search username..."
             className="w-full border border-gray-200 rounded-xl px-4 py-2 outline-none text-sm mb-4 focus:border-[#3971FF]"
           />
@@ -59,18 +87,22 @@ const ListUser = ({
           <div className="flex flex-col gap-2 items-center thin-scrollbar overflow-y-scroll h-80">
             {isSearching ? (
               <span className="text-sm text-gray-400 mt-10">Searching...</span>
+            ) : searchError ? (
+              <span className="mt-10 text-sm text-red-600" role="alert">
+                Search is temporarily unavailable. Please try again.
+              </span>
             ) : results.length === 0 && search.trim() !== "" ? (
               <span className="text-sm text-gray-400 mt-10">No users found</span>
             ) : results.length === 0 ? (
               <span className="text-sm text-gray-400 mt-10">Type a username to search</span>
             ) : (
-              results.map((u: any) => (
+              results.map((u) => (
                 <div key={u.id} className="flex justify-between w-full items-center hover:bg-gray-50 p-3 rounded-2xl">
                   <div className="flex gap-3 items-center">
                     <div className="h-12 w-12 overflow-hidden rounded-full">
                       <img
                         className="w-full h-full object-cover"
-                        src={u?.image}
+                        src={u.image ?? "/logo/logo-velonexa.png"}
                         alt=""
                       />
                     </div>
@@ -80,7 +112,7 @@ const ListUser = ({
                   <button
                     onClick={() => navigate(`/userdetail/${u.id}`)}
                     onMouseEnter={() => setHover(u.id)}
-                    onMouseLeave={() => setHover(true)}
+                    onMouseLeave={() => setHover(null)}
                     className="cursor-pointer h-fit p-[10px] text-[#3971FF] hover:outline hover:outline-[#3971FF] bg-[#ebf1ff] rounded-xl flex items-center gap-1 text-[14px]">
                     <AnimatePresence mode="wait">
                       {hover === u.id && (

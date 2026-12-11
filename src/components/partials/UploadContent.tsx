@@ -30,22 +30,26 @@ const UploadContent = ({
   };
 
   const handleSubmit = async () => {
+    if (isLoading) return;
+    if (!form.address || !form.description || !file) {
+      toast.error("semuanya harus diisi");
+      return;
+    }
+
+    setIsLoading(true);
     try {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("description", form.description);
       formData.append("address", form.address);
 
-      if (!form.address || !form.description || !file) {
-        toast.error("semuanya harus diisi");
-        return setIsLoading(false);
-      }
-
-      setIsLoading(true);
       await createFeed(formData);
       location.reload();
     } catch (error) {
-      console.log("gagal submit");
+      console.error("Failed to create post:", error);
+      toast.error("Failed to create post. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -152,26 +156,23 @@ const UploadContent = ({
                   className="outline-none placeholder:text-[16px] w-full text-[16px] placeholder:text-[#ABABAB]"
                 />
               </div>
-              {isLoading ? (
-                <button className="bg-[#3971FF] py-[19px] text-white flex justify-center rounded-xl">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isLoading || isLoadingProfile}
+                aria-busy={isLoading || isLoadingProfile}
+                className="bg-[#3971FF] py-[12px] text-white rounded-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-70">
+                {isLoading || isLoadingProfile ? (
                   <SyncLoader
                     size={8}
                     margin={1}
                     color="#fff"
                     speedMultiplier={0.5}
                   />
-                </button>
-              ) : isLoadingProfile ? (
-                <button className="bg-[#6d96ff] py-[12px] text-white rounded-xl ">
-                  Upload
-                </button>
-              ) : (
-                <button
-                  onClick={handleSubmit}
-                  className="bg-[#3971FF] py-[12px] text-white rounded-xl cursor-pointer">
-                  Upload
-                </button>
-              )}
+                ) : (
+                  "Upload"
+                )}
+              </button>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -280,26 +281,23 @@ const UploadContent = ({
                 className="outline-none w-full placeholder:text-[#ABABAB]"
               />
             </div>
-            {isLoading ? (
-              <button className="bg-[#3971FF] py-[19px] text-white flex justify-center rounded-xl">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isLoading || isLoadingProfile}
+              aria-busy={isLoading || isLoadingProfile}
+              className="bg-[#3971FF] py-[12px] text-white rounded-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-70">
+              {isLoading || isLoadingProfile ? (
                 <SyncLoader
                   size={8}
                   margin={1}
                   color="#fff"
                   speedMultiplier={0.5}
                 />
-              </button>
-            ) : isLoadingProfile ? (
-              <button className="bg-[#6d96ff] py-[12px] text-white rounded-xl ">
-                Upload
-              </button>
-            ) : (
-              <button
-                onClick={handleSubmit}
-                className="bg-[#3971FF] py-[12px] text-white rounded-xl cursor-pointer">
-                Upload
-              </button>
-            )}
+              ) : (
+                "Upload"
+              )}
+            </button>
           </div>
         </motion.div>
       </AnimatePresence>
